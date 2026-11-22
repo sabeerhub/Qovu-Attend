@@ -108,7 +108,7 @@ export function ContactPage({ nav }: { nav: PublicPageNav }) {
       {saved ? (
         <Card>
           <CardContent className="flex flex-col gap-3 pt-6">
-            <p className="text-[15px] font-medium text-ink">Thanks — your report is saved.</p>
+            <p className="text-[15px] font-medium text-ink">Thanks. Your report is saved.</p>
             <p className="text-[15px] leading-relaxed text-muted">
               We will look at it. If you gave us your email, we can reply there.
             </p>

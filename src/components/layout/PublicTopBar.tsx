@@ -4,22 +4,21 @@ import { Button } from '@/components/ui/button';
 /**
  * Slim sticky top bar for public pages (v0.8.2; real navigation
  * added v0.19.0) — landing, contact, privacy, terms. Qovu mark on
- * the left (goes home), real navigation in the middle (Product /
- * How it works / FAQ / Contact), Sign in on the right. Solid white with
+ * the left (goes home), real navigation in the middle (How it
+ * works / FAQ / Contact), Sign in on the right. Solid white with
  * a hairline border: no blur, no glass, no shadow.
  *
  * The landing page shows Sign in only here: its one "Create
  * account" button lives in the hero, not repeated in every
  * section. The other public pages keep both buttons (their
- * visitors have no hero button to use). Product / How it works /
- * FAQ are landing-page anchors, so they only appear there.
+ * visitors have no hero button to use). How it works / FAQ are
+ * landing-page anchors, so they only appear there.
  */
 export function PublicTopBar({
   onHome,
   onSignIn,
   onSignUp,
   onContact,
-  onProduct,
   onHowItWorks,
   onFaq,
   showSignUp = true,
@@ -28,7 +27,6 @@ export function PublicTopBar({
   onSignIn: () => void;
   onSignUp: () => void;
   onContact: () => void;
-  onProduct?: () => void;
   onHowItWorks?: () => void;
   onFaq?: () => void;
   showSignUp?: boolean;
@@ -39,7 +37,7 @@ export function PublicTopBar({
         <button
           type="button"
           onClick={onHome}
-          aria-label="Qovu — back to the home page"
+          aria-label="Back to the home page"
           className="shrink-0"
         >
           <QovuBrand markSize={24} textClassName="text-[17px]" />
@@ -48,11 +46,6 @@ export function PublicTopBar({
           className="hidden min-[480px]:flex items-center gap-6 text-[14px]"
           aria-label="Product"
         >
-          {onProduct ? (
-            <button type="button" className="text-muted hover:text-ink" onClick={onProduct}>
-              Product
-            </button>
-          ) : null}
           {onHowItWorks ? (
             <button type="button" className="text-muted hover:text-ink" onClick={onHowItWorks}>
               How it works

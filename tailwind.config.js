@@ -42,6 +42,11 @@ export default {
       },
       boxShadow: {
         card: '0 1px 2px rgba(0, 0, 0, 0.04)',
+        // Product frames + the auth card only (v0.20.0): a soft,
+        // monochrome shadow that gives the landing page's real
+        // screens and the sign-in/sign-up card depth. No colour,
+        // no glow. In-app cards keep `card`.
+        product: '0 24px 64px rgba(17, 17, 17, 0.12), 0 2px 8px rgba(17, 17, 17, 0.06)',
       },
     },
   },

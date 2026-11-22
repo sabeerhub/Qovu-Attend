@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { buildResetRedirectUrl } from '@/lib/passwordReset';
 import { ensureLecturerProfile } from './lecturerProfile';
 import { AuthLayout } from './AuthLayout';
+import { PasswordField } from './PasswordField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -33,7 +34,6 @@ export function SignInForm({
 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'signin' | 'forgot'>('signin');
@@ -119,6 +119,7 @@ export function SignInForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@university.edu"
+              className="h-12 md:h-12 md:text-base"
             />
           </label>
           {resetError ? (
@@ -158,28 +159,15 @@ export function SignInForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@university.edu"
+            className="h-12 md:h-12 md:text-base"
           />
         </label>
-        <label className="flex flex-col gap-2 text-[14px] font-medium text-ink">
-          <span className="flex items-center justify-between">
-            Password
-            <button
-              type="button"
-              className="font-normal text-accent"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </span>
-          <Input
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <PasswordField
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+        />
         <p className="-mt-2 text-right text-[14px]">
           <button
             type="button"
@@ -206,7 +194,7 @@ export function SignInForm({
           </p>
         ) : null}
         {onPrivacy && onTerms ? (
-          <p className="text-center text-[13px] leading-relaxed text-faint">
+          <p className="text-center text-[14px] leading-relaxed text-faint">
             By continuing, you agree to the{' '}
             <button type="button" className="font-medium text-accent" onClick={onTerms}>
               Terms

@@ -45,6 +45,12 @@ word (`Active`, `Finalized`), not with a loud colored chip.
 - Font stack: `-apple-system, BlinkMacSystemFont, "SF Pro Text",
   "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial,
   sans-serif`. No webfont download is required; use the system font.
+- Copy is plain human words, short sentences. **No em-dashes anywhere
+  in UI copy** (v0.20.0, owner rule — the landing page's writing read
+  like AI slop, especially the dashes). Rendered landing/auth/public
+  copy is tested dash-free. In-app title separators ("CIT 301 —
+  Web Technology") are separators, not sentences, and were left as
+  they are.
 - Page title: 24px, weight 600, tight letter spacing.
 - Section title: 17px, weight 600.
 - Body: 15px, weight 400, line height 1.5 — 17px on phones (v0.13.0, iOS type scale).
@@ -64,7 +70,12 @@ internal padding.
 
 - **Radius:** 8px small controls, 10px cards, 12px large panels.
 - **Borders:** 1px `#e5e5e5`. Shadow: at most `0 1px 2px
-  rgba(0,0,0,0.04)` on cards. No other shadows.
+  rgba(0,0,0,0.04)` on cards. No other shadows — except
+  `shadow-product` (v0.20.0): a soft monochrome shadow
+  (`0 24px 64px rgba(17,17,17,0.12), 0 2px 8px
+  rgba(17,17,17,0.06)`) used ONLY for the landing page's product
+  frames and the sign-in/sign-up card, where the flat look read
+  as a wireframe. No colour, no glow, nowhere else.
 - **Buttons:** primary = solid `#0071e3`, white text, 8px radius,
   height 44px on phones / 36px on desktop (v0.13.0, 44pt iOS
   touch target), 17px label on phones / 14px on desktop.

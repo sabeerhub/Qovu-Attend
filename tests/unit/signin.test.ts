@@ -6,7 +6,7 @@ import { SignUpForm } from '@/features/authentication/SignUpForm';
 import { ResetPasswordForm } from '@/features/authentication/ResetPasswordForm';
 
 describe('sign-in page finish (v0.19.0)', () => {
-  it('has a show/hide password toggle and a forgot-password action', () => {
+  it('has an eye-icon password toggle and a forgot-password action', () => {
     const html = renderToString(
       createElement(SignInForm, {
         onSignUp: () => {},
@@ -16,8 +16,11 @@ describe('sign-in page finish (v0.19.0)', () => {
     );
     expect(html).toContain('Sign in');
     expect(html).toContain('Forgot password?');
-    expect(html).toContain('Show');
+    // The toggle is an eye icon now — no "Show"/"Hide" text link.
     expect(html).toContain('aria-label="Show password"');
+    expect(html).toContain('lucide-eye');
+    expect(html).not.toContain('>Show<');
+    expect(html).not.toContain('>Hide<');
   });
 
   it('keeps the password hidden by default', () => {
@@ -26,8 +29,8 @@ describe('sign-in page finish (v0.19.0)', () => {
   });
 });
 
-describe('sign-in page, Apple-level upgrade (v0.19.0)', () => {
-  it('is a plain centred column, not a bordered card, with a truthful subhead', () => {
+describe('sign-in page, split shell (v0.20.0)', () => {
+  it('is a split layout: brand panel beside the form, with a larger title and 48px fields', () => {
     const html = renderToString(
       createElement(SignInForm, {
         onSignUp: () => {},
@@ -35,6 +38,18 @@ describe('sign-in page, Apple-level upgrade (v0.19.0)', () => {
         onTerms: () => {},
       }),
     );
+    // Brand panel on one side, form on the other — not a bare
+    // column and not just a card.
+    expect(html).toContain('md:grid-cols-2');
+    expect(html).toContain('max-w-[960px]');
+    expect(html).toContain('rounded-2xl');
+    expect(html).toContain('shadow-product');
+    expect(html).toContain('Attendance, verified.');
+    expect(html).toContain('Students never need an account');
+    expect(html).toContain('Nothing to install');
+    expect(html).toContain('Your records stay yours');
+    expect(html).toContain('text-[32px]');
+    expect(html).toContain('h-12');
     expect(html).toContain('Sign in to manage your lectures and attendance.');
     // The old subhead implied a university account / SSO, which
     // does not exist — a lecturer signs up with any email.
@@ -44,6 +59,11 @@ describe('sign-in page, Apple-level upgrade (v0.19.0)', () => {
     expect(html).toContain('Create an account');
     expect(html).toContain('Terms');
     expect(html).toContain('Privacy Policy');
+  });
+
+  it('has no em-dash in the rendered copy', () => {
+    const html = renderToString(createElement(SignInForm, {}));
+    expect(html).not.toContain('—');
   });
 
   it('shows the protected-path note as the subhead when one is passed', () => {
@@ -62,7 +82,7 @@ describe('sign-in page, Apple-level upgrade (v0.19.0)', () => {
   });
 });
 
-describe('sign-up page, Apple-level upgrade (v0.19.0)', () => {
+describe('sign-up page, split shell (v0.20.0)', () => {
   function html() {
     return renderToString(
       createElement(SignUpForm, {
@@ -73,7 +93,7 @@ describe('sign-up page, Apple-level upgrade (v0.19.0)', () => {
     );
   }
 
-  it('has the same plain column, the same fields, and show/hide on both password fields', () => {
+  it('has the same split shell, the same fields, and eye icons on both password fields', () => {
     const rendered = html();
     expect(rendered).toContain('Create account');
     expect(rendered).toContain('One account per lecturer.');
@@ -85,9 +105,28 @@ describe('sign-up page, Apple-level upgrade (v0.19.0)', () => {
     expect(rendered).toContain('Sign in');
     expect(rendered).toContain('Terms');
     expect(rendered).toContain('Privacy Policy');
-    // Two password fields, each with its own Show toggle.
+    expect(rendered).toContain('md:grid-cols-2');
+    expect(rendered).toContain('max-w-[960px]');
+    expect(rendered).toContain('rounded-2xl');
+    expect(rendered).toContain('shadow-product');
+    expect(rendered).toContain('h-12');
+    // Two password fields, each with its own eye-icon toggle.
     expect(rendered.match(/aria-label="Show password"/g)?.length).toBe(2);
+    expect(rendered).not.toContain('>Show<');
+    expect(rendered).not.toContain('>Hide<');
     expect(rendered).not.toContain('Lecturer Portal');
+  });
+
+  it('shows the password rule as guidance before typing, and the trust copy in the panel', () => {
+    const rendered = html();
+    expect(rendered).toContain('At least 8 characters, with a letter and a number.');
+    expect(rendered).toContain('Students never need an account');
+    expect(rendered).toContain('Nothing to install');
+    expect(rendered).toContain('Your records stay yours');
+  });
+
+  it('has no em-dash in the rendered copy', () => {
+    expect(html()).not.toContain('—');
   });
 
   it('does not carry a real person’s name as a placeholder', () => {

@@ -18,7 +18,7 @@ export function TermsPage({ nav }: { nav: PublicPageNav }) {
           <p className="mt-2">
             Anyone can create a lecturer account. Lecturers run
             sessions for their own courses. Students do not need an
-            account — they only need the QR code or the 6-digit code
+            account. They only need the QR code or the 6-digit code
             their lecturer shows them, and their registration number.
           </p>
         </section>
@@ -54,10 +54,10 @@ export function TermsPage({ nav }: { nav: PublicPageNav }) {
             Qovu is provided as it is. The location and device checks
             are mitigations, not guarantees: GPS can be faked with
             mock-location apps, indoor GPS can drift, and a second
-            phone defeats device binding. They catch the common cases;
-            they do not make proxy attendance impossible. A headcount
+            phone defeats device binding. They catch the common cases.
+            They do not make proxy attendance impossible. A headcount
             that does not match the submissions only flags a session
-            for the lecturer to review — it is never automatic proof
+            for the lecturer to review. It is never automatic proof
             of cheating, and Qovu does not decide that for you.
           </p>
         </section>

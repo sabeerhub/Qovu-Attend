@@ -51,7 +51,7 @@ function AuthHeader({ onHome }: { onHome: () => void }) {
   return (
     <header className="border-b border-line pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between px-4 py-3 md:px-6">
-        <button type="button" onClick={onHome} aria-label="Qovu — back to the home page">
+        <button type="button" onClick={onHome} aria-label="Back to the home page">
           <QovuBrand markSize={24} textClassName="text-[17px]" />
         </button>
         <button
@@ -210,7 +210,7 @@ export function AppShell() {
     // below it, so the auth pages feel like one product with the
     // public pages instead of a bare card on empty white.
     return (
-      <div className="flex min-h-screen flex-col bg-surface">
+      <div className="flex min-h-screen flex-col bg-canvas">
         <AuthHeader onHome={() => goAuth('landing')} />
         <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center px-4 pb-16 pt-12 md:pt-20">
           {authView === 'signup' ? (
@@ -245,7 +245,7 @@ export function AppShell() {
   // reset email — show the new-password form, not the dashboard.
   if (auth.status === 'signed-in' && isRecovery) {
     return (
-      <div className="flex min-h-screen flex-col bg-surface">
+      <div className="flex min-h-screen flex-col bg-canvas">
         <AuthHeader onHome={() => goAuth('landing')} />
         <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center px-4 pb-16 pt-12 md:pt-20">
           <ResetPasswordForm

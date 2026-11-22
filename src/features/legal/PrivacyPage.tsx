@@ -48,19 +48,19 @@ export function PrivacyPage({ nav }: { nav: PublicPageNav }) {
             <li>
               <strong className="font-medium text-ink">Device:</strong> a one-way hash of the submitting
               device, so one device cannot mark several students
-              present. Only the hash is sent or stored — the raw
+              present. Only the hash is sent or stored. The raw
               details of the device never leave the phone.
             </li>
             <li>
               <strong className="font-medium text-ink">Selfie (required):</strong> every student takes a
-              live selfie when submitting — one still photo. It is
+              live selfie when submitting. One still photo. It is
               only used to check the same face is not used for two
               registration numbers in the same class. The photo is
               deleted when the session is finalized; only a short
               code derived from the photo is kept. If a
               student&apos;s phone has no front camera, the lecturer
               adds them by hand instead. The photo is never used to
-              identify a student — there are no student photos on
+              identify a student. There are no student photos on
               file to compare it against.
             </li>
             <li>
@@ -89,7 +89,7 @@ export function PrivacyPage({ nav }: { nav: PublicPageNav }) {
           <h2 className="text-[17px] font-semibold text-ink">Who can see it</h2>
           <p className="mt-2">
             Only the lecturer who owns the session or lecture plan.
-            Every lecturer&apos;s data is kept separate — one lecturer
+            Every lecturer&apos;s data is kept separate. One lecturer
             can never see another lecturer&apos;s courses, sessions or
             records. We do not sell data, and we do not share it with
             anyone else. The data is stored in Qovu&apos;s database
@@ -103,7 +103,7 @@ export function PrivacyPage({ nav }: { nav: PublicPageNav }) {
           <p className="mt-2">
             Attendance history is kept, because a permanent record is
             the point of the product: a lecturer can look back at any
-            past session. Selfie photos are different — they are
+            past session. Selfie photos are different. They are
             deleted when the session is finalized, and only the short
             code derived from the photo is kept. Contact reports are kept until they have
             been handled. If you want your account or your data
@@ -129,20 +129,20 @@ export function PrivacyPage({ nav }: { nav: PublicPageNav }) {
             10 to 20 metres, so an honest student at the back of a hall
             can sometimes be refused. A device hash is a deterrent, not
             proof of identity. A selfie check only catches the same
-            face used for two numbers in one class — it cannot prove
+            face used for two numbers in one class. It cannot prove
             the face belongs to the number, and similar faces can be
             flagged by mistake, which is why a flag is only ever a
             review. A headcount that does not match the
             submissions only flags a session for the lecturer to
-            review — it is never treated as proof of cheating.
+            review. It is never treated as proof of cheating.
           </p>
         </section>
 
         <section>
           <h2 className="text-[17px] font-semibold text-ink">Questions</h2>
           <p className="mt-2">
-            Anything about your data — a copy, a correction, a
-            deletion — write to us through the Contact us page.
+            Anything about your data. A copy, a correction, a
+            deletion. Write to us through the Contact us page.
           </p>
         </section>
       </div>

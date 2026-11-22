@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { validateSignup, type SignupErrors } from '@/lib/signupValidation';
 import { ensureLecturerProfile } from './lecturerProfile';
 import { AuthLayout } from './AuthLayout';
+import { PasswordField } from './PasswordField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -20,13 +21,13 @@ import { Input } from '@/components/ui/input';
  * and the profile row is created on the first sign-in instead
  * (SignInForm calls the same helper).
  *
- * Presentation (v0.19.0, Apple-level upgrade): the same plain
- * centred column as sign-in — large title, one quiet subhead,
- * stacked fields, one blue action. Show/hide toggles on both
- * password fields, as on sign-in. The name field has no
- * placeholder now: the old one carried a real person's name as
- * an example, and a labelled field needs none. No new fields,
- * no change to the validation or the flow.
+ * Presentation (v0.20.0): the form sits in the split auth
+ * shell (AuthLayout) — brand panel on one side, form on the
+ * other — with 48px fields, eye-icon toggles on both password
+ * fields, and the password rule shown as guidance before
+ * typing. The trust copy lives in the panel now, not under the
+ * button. No new fields, no change to the validation or the
+ * flow.
  */
 export function SignUpForm({
   onSignIn,
@@ -41,8 +42,6 @@ export function SignUpForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<SignupErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
@@ -119,6 +118,7 @@ export function SignUpForm({
               setFullName(e.target.value);
               setErrors((prev) => ({ ...prev, fullName: undefined }));
             }}
+            className="h-12 md:h-12 md:text-base"
           />
           {errors.fullName ? (
             <span className="text-[13px] font-normal text-danger">{errors.fullName}</span>
@@ -136,63 +136,33 @@ export function SignUpForm({
               setErrors((prev) => ({ ...prev, email: undefined }));
             }}
             placeholder="you@university.edu"
+            className="h-12 md:h-12 md:text-base"
           />
           {errors.email ? (
             <span className="text-[13px] font-normal text-danger">{errors.email}</span>
           ) : null}
         </label>
-        <label className="flex flex-col gap-2 text-[14px] font-medium text-ink">
-          <span className="flex items-center justify-between">
-            Password
-            <button
-              type="button"
-              className="font-normal text-accent"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </span>
-          <Input
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setErrors((prev) => ({ ...prev, password: undefined }));
-            }}
-          />
-          {errors.password ? (
-            <span className="text-[13px] font-normal text-danger">{errors.password}</span>
-          ) : null}
-        </label>
-        <label className="flex flex-col gap-2 text-[14px] font-medium text-ink">
-          <span className="flex items-center justify-between">
-            Confirm password
-            <button
-              type="button"
-              className="font-normal text-accent"
-              onClick={() => setShowConfirmPassword((v) => !v)}
-              aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-            >
-              {showConfirmPassword ? 'Hide' : 'Show'}
-            </button>
-          </span>
-          <Input
-            type={showConfirmPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            value={confirmPassword}
-            onChange={(e) => {
-              setConfirmPassword(e.target.value);
-              setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
-            }}
-          />
-          {errors.confirmPassword ? (
-            <span className="text-[13px] font-normal text-danger">{errors.confirmPassword}</span>
-          ) : null}
-        </label>
+        <PasswordField
+          label="Password"
+          value={password}
+          onChange={(value) => {
+            setPassword(value);
+            setErrors((prev) => ({ ...prev, password: undefined }));
+          }}
+          autoComplete="new-password"
+          error={errors.password}
+          hint="At least 8 characters, with a letter and a number."
+        />
+        <PasswordField
+          label="Confirm password"
+          value={confirmPassword}
+          onChange={(value) => {
+            setConfirmPassword(value);
+            setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+          }}
+          autoComplete="new-password"
+          error={errors.confirmPassword}
+        />
         {error ? (
           <p className="text-[14px] text-danger" role="alert">
             {error}
@@ -210,7 +180,7 @@ export function SignUpForm({
           </p>
         ) : null}
         {onPrivacy && onTerms ? (
-          <p className="text-center text-[13px] leading-relaxed text-faint">
+          <p className="text-center text-[14px] leading-relaxed text-faint">
             By continuing, you agree to the{' '}
             <button type="button" className="font-medium text-accent" onClick={onTerms}>
               Terms
