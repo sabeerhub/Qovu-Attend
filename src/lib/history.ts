@@ -15,7 +15,7 @@ export interface HistorySessionRow extends AttendanceSession {
 
 /** The columns a history row is read back with. */
 export const HISTORY_SESSION_SELECT =
-  'id, course_id, lecturer_id, semester_id, lecture_room_id, title, lecture_date, start_time, week_number, headcount, qr_expires_in_seconds, status, created_at, updated_at, anchor_latitude, anchor_longitude, anchor_accuracy_meters, anchor_captured_at, location_radius_meters, courses(code, department_id)';
+  'id, course_id, lecturer_id, semester_id, lecture_room_id, title, lecture_date, start_time, headcount, qr_expires_in_seconds, status, created_at, updated_at, anchor_latitude, anchor_longitude, anchor_accuracy_meters, anchor_captured_at, location_radius_meters, courses(code, department_id)';
 
 /** The filters on the History screen. Empty means "all". */
 export interface HistoryFilters {

@@ -19,6 +19,7 @@ export const NAV_ITEMS: Array<{ key: NavKey; label: string }> = [
   { key: 'departments', label: 'My Departments' },
   { key: 'courses', label: 'My Courses' },
   { key: 'plan', label: 'My Lecture Plan' },
+  { key: 'semesters', label: 'My Semesters' },
   { key: 'sessions', label: 'Attendance Sessions' },
   { key: 'history', label: 'Attendance History' },
   { key: 'reports', label: 'Reports & Exports' },

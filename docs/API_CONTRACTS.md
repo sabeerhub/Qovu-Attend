@@ -9,7 +9,10 @@ client and server can never drift apart silently.
 
 - All dates are ISO 8601 (`YYYY-MM-DD` for lecture dates,
   full timestamps for `submitted_at` / `created_at`).
-- Week numbers are integers 1–15, validated client- and server-side.
+- Lecture numbers are derived, never stored (v0.17.0): for a
+  course, its sessions in date order are Lecture 1, Lecture 2,
+  Lecture 3… (`src/lib/lectures.ts`). There is no week number
+  anywhere — no week field, no week count, no week derivation.
 - IDs are UUIDs.
 - The authenticated lecturer's id is always taken from the auth
   session (`auth.uid()` / `lecturer_profiles.user_id`), never from a
@@ -27,10 +30,14 @@ The client may read, through RLS:
   courses). Lecture rooms are read only for the lecturer's assigned
   departments, to offer a room choice in session creation.
 - Since v0.4.0, any signed-in lecturer may also read the reference
-  tables `departments`, `semesters`, `academic_sessions`,
-  `faculties` and `universities` in full (policies
-  `*_authenticated_read`), so the course-creation pickers have
-  options. Attendance data is unaffected by this.
+  tables `departments`, `faculties` and `universities` in full
+  (policies `*_authenticated_read`), so the course-creation pickers
+  have options. Attendance data is unaffected by this. Since
+  v0.17.0, `semesters` and `academic_sessions` are lecturer-owned:
+  a lecturer reads only their own rows plus the ones their
+  assignments reference (own-read policies); the seeded example
+  semester/session stays readable through the assignment-based
+  policies.
 - `attendance_sessions` — own sessions only.
 - `attendance_records` — records of own sessions only.
 
@@ -42,12 +49,14 @@ The client may insert:
   `semester_id` (derived from the course), `lecture_room_id`
   (nullable, from the department's rooms), `title`, `lecture_date`,
   `start_time` (24-hour HH:MM, set by the lecturer),
-  `week_number`, `headcount` (nullable, >= 0), `qr_expires_in_seconds`
-  (60, 300, 600 or 900). The client validates the week (1–15) and
-  the start time before inserting; the lecture date and week are set
+  `headcount` (nullable, >= 0), `qr_expires_in_seconds`
+  (60, 300, 600 or 900). The client validates the start time
+  before inserting; the lecture date and start time are set
   freely by the lecturer and are not cross-checked against the
   semester dates (v0.4.1, product-owner decision). The database
-  CHECK (week 1–15, headcount >= 0) is the server-side backstop.
+  CHECK (headcount >= 0) is the server-side backstop. There is no
+  week field: the lecture number is derived afterwards from the
+  course's sessions in date order (v0.17.0).
 
 The client must never insert/update/delete:
 
@@ -558,15 +567,16 @@ Do not call an endpoint that does not exist.
   honest unavailable state.
 - Unauthorized (no assignment): the query returns no rows; the UI
   shows the empty state. The client must not invent a fallback.
-- Validation failure (e.g. week outside 1–15): rejected before any
+- Validation failure (e.g. a bad start time): rejected before any
   network call, with a field-level message.
 
 ## CSV contract (Phase 3 — built v0.14.0, see `lib/exports.ts`)
 
 Columns, in order: registration number, student name (if available
 and authorized), department, course code, academic session, semester,
-week, attendance title, lecture date, attendance status,
+lecture, attendance title, lecture date, attendance status,
 verification method, submission timestamp, manual attendance reason
-(if applicable). Values are escaped per RFC 4180 and formula
+(if applicable). The lecture column holds the derived lecture number
+(Lecture 1, Lecture 2, … — v0.17.0; it was "Week" before). Values are escaped per RFC 4180 and formula
 injection is neutralized (see `lib/csv.ts`). The file starts with a
 UTF-8 BOM so Excel opens it as UTF-8.

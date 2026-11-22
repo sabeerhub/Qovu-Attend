@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { lectureNumbers } from '@/lib/lectures';
 import type { AssignedCourse, AssignedDepartment } from '@/hooks/useAssignments';
 import type { SessionStatus } from '@/types/database';
 import { Button } from '@/components/ui/button';
@@ -9,9 +10,10 @@ import { ErrorState, LoadingState } from '@/components/ui/empty-state';
 
 interface DepartmentSessionRow {
   id: string;
+  course_id: string;
   title: string;
   lecture_date: string;
-  week_number: number;
+  created_at: string;
   status: SessionStatus;
   courses: { code: string } | null;
 }
@@ -49,7 +51,7 @@ export function DepartmentWorkspace({
           courseIds.length > 0
             ? await supabase
                 .from('attendance_sessions')
-                .select('id, title, lecture_date, week_number, status, courses(code)')
+                .select('id, course_id, title, lecture_date, created_at, status, courses(code)')
                 .in('course_id', courseIds)
                 .order('lecture_date', { ascending: false })
             : { data: [] as DepartmentSessionRow[], error: null };
@@ -100,113 +102,139 @@ export function DepartmentWorkspace({
       {state.status === 'loading' ? <LoadingState label="Loading department…" /> : null}
       {state.status === 'error' ? <ErrorState message={state.message} /> : null}
       {state.status === 'ready' ? (
-        <>
-          <div className="grid grid-cols-3 gap-3 md:gap-4">
-            {[
-              { label: 'Assigned courses', value: courses.length },
-              { label: 'Attendance sessions', value: state.sessions.length },
-              { label: 'Attendance records', value: state.recordCount },
-            ].map((item) => (
-              <Card key={item.label}>
-                <CardHeader className="px-4 pt-4 sm:px-6 sm:pt-5">
-                  <CardTitle className="text-[13px] font-normal text-muted">{item.label}</CardTitle>
-                </CardHeader>
-                <CardContent className="px-4 pb-4 pt-0 sm:px-6 sm:py-5">
-                  <p className="text-[28px] font-semibold leading-none text-ink">{item.value}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Assigned courses</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {courses.length === 0 ? (
-                <p className="text-[13px] text-muted">
-                  No courses assigned in this department yet.
-                </p>
-              ) : (
-                <ul className="flex flex-col divide-y divide-line">
-                  {courses.map((course) => (
-                    <li key={course.id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
-                      <p className="text-[15px] text-ink">
-                        {course.code} — {course.title}
-                      </p>
-                      <p className="text-[13px] text-muted">
-                        Level {course.level} · {course.semesterName} · {course.academicSessionName}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Session history</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {state.sessions.length === 0 ? (
-                <p className="text-[13px] text-muted">
-                  No attendance sessions in this department yet.
-                </p>
-              ) : (
-                <>
-                  {/* Phones (v0.13.0): stacked cards instead of a
-                      five-column table — title, meta and status,
-                      nothing clipped. The table stays on desktop. */}
-                  <ul className="flex flex-col divide-y divide-line md:hidden">
-                    {state.sessions.map((session) => (
-                      <li
-                        key={session.id}
-                        className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-[15px] font-medium text-ink">{session.title}</p>
-                          <p className="mt-0.5 text-[13px] text-muted">
-                            {session.courses?.code ?? '—'} · Week {session.week_number} ·{' '}
-                            {session.lecture_date}
-                          </p>
-                        </div>
-                        <span className="shrink-0">
-                          <StatusBadge status={session.status} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <table className="hidden w-full text-left text-sm md:table">
-                    <thead>
-                      <tr className="border-b border-line text-[12px] uppercase text-muted">
-                        <th className="py-2 pr-4 font-medium">Title</th>
-                        <th className="py-2 pr-4 font-medium">Course</th>
-                        <th className="py-2 pr-4 font-medium">Week</th>
-                        <th className="py-2 pr-4 font-medium">Date</th>
-                        <th className="py-2 font-medium">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {state.sessions.map((session) => (
-                        <tr key={session.id} className="border-b border-line last:border-b-0">
-                          <td className="py-3 pr-4 text-ink">{session.title}</td>
-                          <td className="py-3 pr-4 text-muted">{session.courses?.code ?? '—'}</td>
-                          <td className="py-3 pr-4 text-muted">Week {session.week_number}</td>
-                          <td className="py-3 pr-4 text-muted">{session.lecture_date}</td>
-                          <td className="py-3">
-                            <StatusBadge status={session.status} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </>
+        <DepartmentSessions
+          courses={courses}
+          sessions={state.sessions}
+          recordCount={state.recordCount}
+        />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The department's courses and session history. Lecture numbers
+ * come from the full loaded set, in date order per course
+ * (see ./lectures).
+ */
+function DepartmentSessions({
+  courses,
+  sessions,
+  recordCount,
+}: {
+  courses: AssignedCourse[];
+  sessions: DepartmentSessionRow[];
+  recordCount: number;
+}) {
+  const numbers = lectureNumbers(sessions);
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-3 md:gap-4">
+        {[
+          { label: 'Assigned courses', value: courses.length },
+          { label: 'Attendance sessions', value: sessions.length },
+          { label: 'Attendance records', value: recordCount },
+        ].map((item) => (
+          <Card key={item.label}>
+            <CardHeader className="px-4 pt-4 sm:px-6 sm:pt-5">
+              <CardTitle className="text-[13px] font-normal text-muted">{item.label}</CardTitle>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 pt-0 sm:px-6 sm:py-5">
+              <p className="text-[28px] font-semibold leading-none text-ink">{item.value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Assigned courses</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {courses.length === 0 ? (
+            <p className="text-[13px] text-muted">
+              No courses assigned in this department yet.
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {courses.map((course) => (
+                <li key={course.id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+                  <p className="text-[15px] text-ink">
+                    {course.code} — {course.title}
+                  </p>
+                  <p className="text-[13px] text-muted">
+                    Level {course.level} · {course.semesterName} · {course.academicSessionName}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Session history</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {sessions.length === 0 ? (
+            <p className="text-[13px] text-muted">
+              No attendance sessions in this department yet.
+            </p>
+          ) : (
+            <>
+              {/* Phones (v0.13.0): stacked cards instead of a
+                  five-column table — title, meta and status,
+                  nothing clipped. The table stays on desktop. */}
+              <ul className="flex flex-col divide-y divide-line md:hidden">
+                {sessions.map((session) => (
+                  <li
+                    key={session.id}
+                    className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-medium text-ink">{session.title}</p>
+                      <p className="mt-0.5 text-[13px] text-muted">
+                        {session.courses?.code ?? '—'} · Lecture{' '}
+                        {numbers.get(session.id) ?? 0} · {session.lecture_date}
+                      </p>
+                    </div>
+                    <span className="shrink-0">
+                      <StatusBadge status={session.status} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <table className="hidden w-full text-left text-sm md:table">
+                <thead>
+                  <tr className="border-b border-line text-[12px] uppercase text-muted">
+                    <th className="py-2 pr-4 font-medium">Title</th>
+                    <th className="py-2 pr-4 font-medium">Course</th>
+                    <th className="py-2 pr-4 font-medium">Lecture</th>
+                    <th className="py-2 pr-4 font-medium">Date</th>
+                    <th className="py-2 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sessions.map((session) => (
+                    <tr key={session.id} className="border-b border-line last:border-b-0">
+                      <td className="py-3 pr-4 text-ink">{session.title}</td>
+                      <td className="py-3 pr-4 text-muted">{session.courses?.code ?? '—'}</td>
+                      <td className="py-3 pr-4 text-muted">
+                        Lecture {numbers.get(session.id) ?? 0}
+                      </td>
+                      <td className="py-3 pr-4 text-muted">{session.lecture_date}</td>
+                      <td className="py-3">
+                        <StatusBadge status={session.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </>
   );
 }

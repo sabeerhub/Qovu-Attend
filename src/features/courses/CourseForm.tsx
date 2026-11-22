@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
   createCourse,
@@ -6,6 +6,7 @@ import {
   validateCourseForm,
   type CourseFormErrors,
 } from '@/lib/courseForm';
+import { currentSemester } from '@/lib/semesters';
 import { useCourseReferenceData } from './useCourseReferenceData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,6 +46,16 @@ export function CourseForm({
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // New courses default to the lecturer's current semester
+  // (v0.17.0): the newest own semester, or the one marked current.
+  // The lecturer can still pick any semester they can read.
+  useEffect(() => {
+    if (reference.status !== 'ready') return;
+    if (semesterId !== '') return;
+    const current = currentSemester(reference.data.semesters);
+    if (current) setSemesterId(current.id);
+  }, [reference, semesterId]);
+
   if (reference.status === 'not-configured') {
     return (
       <EmptyState
@@ -64,7 +75,7 @@ export function CourseForm({
         description={
           departments.length === 0
             ? 'No departments exist yet. Departments are set up by your university administrator before courses can be created.'
-            : 'No semesters exist yet. Semesters are set up by your university administrator before courses can be created.'
+            : 'No semesters exist yet. Add your first semester under My Semesters, then create the course.'
         }
       />
     );
@@ -162,6 +173,7 @@ export function CourseForm({
                   {group.map((semester) => (
                     <option key={semester.id} value={semester.id}>
                       {semester.name}
+                      {semester.is_current ? ' (Current)' : ''}
                     </option>
                   ))}
                 </optgroup>

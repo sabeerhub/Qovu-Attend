@@ -50,10 +50,14 @@ export interface LecturerAssignment {
 
 export interface AcademicSession {
   id: string;
-  university_id: string;
+  /** Null on lecturer-owned sessions (no university row). */
+  university_id: string | null;
   name: string;
   start_date: string;
-  end_date: string;
+  /** Null on lecturer-owned sessions (never asked for). */
+  end_date: string | null;
+  /** Null on the seeded example session; the owner otherwise. */
+  lecturer_id: string | null;
   created_at: string;
 }
 
@@ -62,7 +66,12 @@ export interface Semester {
   academic_session_id: string;
   name: string;
   start_date: string;
-  end_date: string;
+  /** Null on lecturer-owned semesters (never asked for). */
+  end_date: string | null;
+  /** Null on the seeded example semester; the owner otherwise. */
+  lecturer_id: string | null;
+  /** One current semester per lecturer (v0.17.0). */
+  is_current: boolean;
   created_at: string;
 }
 
@@ -138,7 +147,6 @@ export interface AttendanceSession {
   lecture_date: string;
   /** Lecture start time (HH:MM), set by the lecturer. Null on sessions created before v0.4.1. */
   start_time: string | null;
-  week_number: number;
   headcount: number | null;
   qr_expires_in_seconds: number;
   status: SessionStatus;

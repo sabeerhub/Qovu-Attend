@@ -14,7 +14,6 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isValidStartTime } from './sessionForm';
-import { weekForDate } from './calendar';
 import type { AssignedCourse } from '@/hooks/useAssignments';
 import type { LecturePlan } from '@/types/database';
 
@@ -169,7 +168,6 @@ export interface PlanSessionInput {
   title: string;
   lectureDate: string;
   startTime: string;
-  weekNumber: number;
   headcount: null;
   qrExpiresInSeconds: number;
 }
@@ -178,10 +176,12 @@ export interface PlanSessionInput {
  * Build the draft-session input for a plan entry. The lecture date
  * is the next occurrence of the entry's weekday (today when it is
  * today — never a past date); the start time comes from the plan;
- * the week is suggested from the course semester when the date falls
- * inside it, otherwise 1; the title is the course title. The
- * lecturer reviews everything in the session workspace before
- * activating — the plan only prefills, it never decides.
+ * the title is the course title. The lecture number is derived
+ * afterwards from the course's sessions in date order (see
+ * ./lectures) — there is no week suggestion any more (v0.17.0:
+ * weeks are gone from Qovu entirely). The lecturer reviews
+ * everything in the session workspace before activating — the plan
+ * only prefills, it never decides.
  */
 export function sessionInputForPlanEntry(
   entry: LecturePlan,
@@ -189,7 +189,6 @@ export function sessionInputForPlanEntry(
   today: Date,
 ): PlanSessionInput {
   const lectureDate = nextOccurrence(entry.day_of_week, today);
-  const week = course.semester ? weekForDate(course.semester, lectureDate) : null;
   return {
     courseId: course.id,
     semesterId: course.semester_id,
@@ -197,7 +196,6 @@ export function sessionInputForPlanEntry(
     title: course.title,
     lectureDate,
     startTime: toHHMM(entry.start_time),
-    weekNumber: week ?? 1,
     headcount: null,
     qrExpiresInSeconds: 300,
   };

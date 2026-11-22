@@ -18,6 +18,7 @@ import { SubmitEntry } from '@/features/submission/SubmitEntry';
 import { DepartmentList } from '@/features/departments/DepartmentList';
 import { CourseList } from '@/features/courses/CourseList';
 import { LecturePlanScreen } from '@/features/plan/LecturePlanScreen';
+import { SemesterScreen } from '@/features/semesters/SemesterScreen';
 import { SessionWorkspace } from '@/features/attendance/SessionWorkspace';
 import type { CreatedDraftSession } from '@/lib/sessionCreation';
 import { HistoryList } from '@/features/history/HistoryList';
@@ -206,6 +207,7 @@ export function AppShell() {
           {current === 'history' ? <HistoryList /> : null}
           {current === 'reports' ? <ReportsPanel /> : null}
           {current === 'analytics' ? <AnalyticsScreen /> : null}
+          {current === 'semesters' ? <SemesterScreen /> : null}
           {current === 'profile' ? <ProfileScreen /> : null}
         </main>
         {/* Floating pill tab bar on mobile; the pb-24 above keeps it

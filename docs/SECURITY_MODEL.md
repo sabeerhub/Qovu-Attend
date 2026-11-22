@@ -54,8 +54,6 @@ nothing. Do not treat them as verified until that test has run.
 - Unique constraint `attendance_records(session_id,
   registration_number)` prevents duplicate attendance within a
   session at the database level.
-- `week_number` is constrained to 1–15 by a CHECK constraint, and
-  validated again in the client (`lib/attendance.ts`) and server-side.
 - Session lifecycle (draft → active → closed → finalized → archived)
   is an enum plus a tested transition table. Finalized records are
   read-only for ordinary use; corrections require an authorized

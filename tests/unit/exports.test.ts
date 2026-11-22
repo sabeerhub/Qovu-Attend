@@ -41,13 +41,21 @@ function record(overrides: Partial<ExportRecord> = {}): ExportRecord {
 function session(overrides: Partial<ExportSession> = {}): ExportSession {
   return {
     id: 's1',
-    title: 'Week 3 Lecture',
+    title: 'React Hooks',
     lecture_date: '2026-11-10',
-    week_number: 3,
+    created_at: '2026-11-10T08:00:00Z',
     status: 'finalized',
     headcount: 40,
     ...overrides,
   };
+}
+
+/** A session with its derived lecture number, for single-session exports. */
+function numberedSession(
+  lectureNumber: number,
+  overrides: Partial<ExportSession> = {},
+) {
+  return { ...session(overrides), lecture_number: lectureNumber };
 }
 
 describe('export labels', () => {
@@ -82,16 +90,16 @@ describe('export labels', () => {
 
 describe('session CSV', () => {
   it('starts with a UTF-8 BOM and the contract headers, in order', () => {
-    const csv = sessionRecordsToCsv(CONTEXT, session(), []);
+    const csv = sessionRecordsToCsv(CONTEXT, numberedSession(3), []);
     expect(csv.startsWith(CSV_BOM)).toBe(true);
     const firstLine = csv.slice(CSV_BOM.length).split('\r\n')[0];
     expect(firstLine).toBe(
-      'Registration number,Student name,Department,Course code,Academic session,Semester,Week,Attendance title,Lecture date,Attendance status,Verification method,Submission timestamp,Manual attendance reason',
+      'Registration number,Student name,Department,Course code,Academic session,Semester,Lecture,Attendance title,Lecture date,Attendance status,Verification method,Submission timestamp,Manual attendance reason',
     );
   });
 
   it('writes one row per record with the session context stamped on it', () => {
-    const csv = sessionRecordsToCsv(CONTEXT, session(), [
+    const csv = sessionRecordsToCsv(CONTEXT, numberedSession(3), [
       record(),
       record({
         registration_number: 'FUD/2021/002',
@@ -105,15 +113,15 @@ describe('session CSV', () => {
     const lines = csv.slice(CSV_BOM.length).split('\r\n');
     expect(lines).toHaveLength(3);
     expect(lines[1]).toBe(
-      'FUD/2021/001,Amina Bello,Computer Science,CSC 301,2025/2026,First Semester,3,Week 3 Lecture,2026-11-10,Verified,QR code,2026-11-10T09:05:00.000Z,',
+      'FUD/2021/001,Amina Bello,Computer Science,CSC 301,2025/2026,First Semester,3,React Hooks,2026-11-10,Verified,QR code,2026-11-10T09:05:00.000Z,',
     );
     expect(lines[2]).toBe(
-      'FUD/2021/002,,Computer Science,CSC 301,2025/2026,First Semester,3,Week 3 Lecture,2026-11-10,Manual,Manual,2026-11-10T09:06:00.000Z,No phone',
+      'FUD/2021/002,,Computer Science,CSC 301,2025/2026,First Semester,3,React Hooks,2026-11-10,Manual,Manual,2026-11-10T09:06:00.000Z,No phone',
     );
   });
 
   it('orders rows by submission time, not by load order', () => {
-    const csv = sessionRecordsToCsv(CONTEXT, session(), [
+    const csv = sessionRecordsToCsv(CONTEXT, numberedSession(3), [
       record({ registration_number: 'FUD/2021/002', submitted_at: '2026-11-10T09:06:00.000Z' }),
       record({ registration_number: 'FUD/2021/001', submitted_at: '2026-11-10T09:05:00.000Z' }),
     ]);
@@ -123,16 +131,20 @@ describe('session CSV', () => {
   });
 
   it('neutralizes a formula in a registration number', () => {
-    const csv = sessionRecordsToCsv(CONTEXT, session(), [
+    const csv = sessionRecordsToCsv(CONTEXT, numberedSession(3), [
       record({ registration_number: '=1+1' }),
     ]);
     expect(csv).toContain("'=1+1");
   });
 
-  it('names the file from the course, week and date', () => {
-    expect(sessionCsvFilename('CSC 301', session(), new Date('2026-11-17T10:00:00.000Z'))).toBe(
-      'qovu-csc-301-week-3-2026-11-10-attendance-2026-11-17.csv',
-    );
+  it('names the file from the course, lecture and date', () => {
+    expect(
+      sessionCsvFilename(
+        'CSC 301',
+        { lecture_date: '2026-11-10', lecture_number: 3 },
+        new Date('2026-11-17T10:00:00.000Z'),
+      ),
+    ).toBe('qovu-csc-301-lecture-3-2026-11-10-attendance-2026-11-17.csv');
     expect(courseCsvFilename('CSC 301', new Date('2026-11-17T10:00:00.000Z'))).toBe(
       'qovu-csc-301-attendance-2026-11-17.csv',
     );
@@ -140,9 +152,9 @@ describe('session CSV', () => {
 });
 
 describe('course CSV (session-level detail)', () => {
-  it('writes every session in date order with its own week and title', () => {
+  it('writes every session in lecture order with its derived lecture number and title', () => {
     const sessions = [
-      session({ id: 's2', title: 'Week 4 Lecture', lecture_date: '2026-11-17', week_number: 4 }),
+      session({ id: 's2', title: 'State and Props', lecture_date: '2026-11-17' }),
       session({ id: 's1' }),
     ];
     const csv = courseRecordsToCsv(CONTEXT, sessions, [
@@ -151,8 +163,10 @@ describe('course CSV (session-level detail)', () => {
     ]);
     const lines = csv.slice(CSV_BOM.length).split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toContain('Week 3 Lecture,2026-11-10');
-    expect(lines[2]).toContain('Week 4 Lecture,2026-11-17');
+    // Lecture numbers are derived from date order: s1 is Lecture 1,
+    // s2 is Lecture 2 — never typed in, never stored.
+    expect(lines[1]).toContain('First Semester,1,React Hooks,2026-11-10');
+    expect(lines[2]).toContain('First Semester,2,State and Props,2026-11-17');
   });
 
   it('leaves out records for sessions that are not in the list', () => {
@@ -192,9 +206,11 @@ describe('session report data', () => {
         record({ registration_number: 'FUD/2021/002', status: 'manual', verification_method: 'manual' }),
         record({ registration_number: 'FUD/2021/003', status: 'pending', verification_method: 'passcode' }),
       ],
+      3,
       new Date('2026-11-17T10:00:00.000Z'),
     );
     expect(report.kind).toBe('session');
+    expect(report.session.lecture_number).toBe(3);
     expect(report.summary).toEqual(
       expect.objectContaining({ total: 3, verified: 1, manual: 1, pending: 1 }),
     );
@@ -224,7 +240,7 @@ describe('session report data', () => {
       anchor_captured_at: null,
       location_radius_meters: 30,
     };
-    const report = buildSessionReport(SESSION_CONTEXT, fullSession, [], new Date('2026-11-17T10:00:00.000Z'));
+    const report = buildSessionReport(SESSION_CONTEXT, fullSession, [], 3, new Date('2026-11-17T10:00:00.000Z'));
     expect(report.difference).toBe(null);
     expect(report.summary.total).toBe(0);
   });
@@ -234,8 +250,8 @@ describe('course report data', () => {
   it('reuses the eligibility computation — same held rule, same exact percentage', () => {
     const sessions = [
       session({ id: 's1', status: 'finalized' }),
-      session({ id: 's2', title: 'Week 4 Lecture', lecture_date: '2026-11-17', week_number: 4, status: 'finalized' }),
-      session({ id: 's3', title: 'Week 5 Lecture', lecture_date: '2026-11-24', week_number: 5, status: 'active' }),
+      session({ id: 's2', title: 'State and Props', lecture_date: '2026-11-17', status: 'finalized' }),
+      session({ id: 's3', title: 'Effects', lecture_date: '2026-11-24', status: 'active' }),
     ];
     const report = buildCourseReport(
       { ...CONTEXT, code: 'CSC 301', title: 'Computer Architecture', lecturerName: 'Mustapha Abdulsalam Sabeer', threshold: 75 },
@@ -255,6 +271,8 @@ describe('course report data', () => {
     expect(report.kind).toBe('course');
     expect(report.totalSessions).toBe(3);
     expect(report.heldSessions).toBe(2);
+    // Lecture numbers are derived from date order.
+    expect(report.sessions.map((s) => s.lecture_number)).toEqual([1, 2, 3]);
     // The active session does not count as held, so 2 of 2 = 100%.
     const first = report.rows.find((r) => r.regNumber === 'FUD/2021/001');
     expect(first?.attended).toBe(2);

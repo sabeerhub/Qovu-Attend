@@ -13,7 +13,6 @@ const input: CreateDraftSessionInput = {
   title: 'Web Technology',
   lectureDate: '2026-11-17',
   startTime: '08:00',
-  weekNumber: 1,
   headcount: null,
   qrExpiresInSeconds: 300,
 };
@@ -46,11 +45,15 @@ describe('createDraftSession', () => {
         title: 'Web Technology',
         lecture_date: '2026-11-17',
         start_time: '08:00',
-        week_number: 1,
         headcount: null,
         qr_expires_in_seconds: 300,
         status: 'draft',
       }),
+    );
+    // No week_number is ever sent: the lecture number is derived
+    // from the course's sessions in date order, never stored.
+    expect(insert).not.toHaveBeenCalledWith(
+      expect.objectContaining({ week_number: expect.anything() }),
     );
     expect(select).toHaveBeenCalledWith(DRAFT_SESSION_SELECT);
     expect(result).toEqual({ session: row });

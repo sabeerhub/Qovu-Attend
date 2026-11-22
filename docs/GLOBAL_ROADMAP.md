@@ -19,7 +19,7 @@ trust problem is the same, so the engine that solves it stays the same.
 
 - **Organisations, not just universities.** An organisation is either
   a university or a company. A university keeps departments, courses,
-  semesters and weeks. A company has teams, shifts and workdays
+  semesters and lectures. A company has teams, shifts and workdays
   instead of semesters — the calendar is the company's own, not an
   academic one.
 - **People are employees and interns.** A person checks in with an
@@ -60,7 +60,7 @@ changes, all behind new migrations per the Engineering Constitution:
 | Manager role | A `manager` / `organiser` role alongside `lecturer` on profiles and assignments. A manager runs sessions for their own teams only — the same assignment-scoping rule lecturers have today. |
 | Arrival time on display | `attendance_records.submitted_at` already stores the check-in time server-side. No new column needed to record it; the work is showing it everywhere (monitor, history, exports). |
 | Reason field | New nullable `checkin_reason` (short text, e.g. max 140 characters) on `attendance_records`, filled by the person at check-in. A reason is never required to check in, and it never changes a record's status by itself. |
-| Company calendar | Companies need teams and shifts instead of semesters and weeks. The 15-week semester rule stays university-only; company sessions are dated by workday/shift, not by week number. |
+| Company calendar | Companies need teams and shifts instead of semesters and lectures. A semester is a name + academic session + start date, owned by one lecturer (v0.17.0) — there is no 15-week rule any more; company sessions are dated by workday/shift, not by lecture number. |
 
 ## 4. What changes in the flows
 

@@ -118,7 +118,7 @@ function SessionPrint({ report }: { report: SessionReportData }) {
           <MetaRow label="Course" value={`${context.courseCode} — ${context.courseTitle}`} />
           <MetaRow label="Academic session" value={context.academicSessionName} />
           <MetaRow label="Semester" value={context.semesterName} />
-          <MetaRow label="Week" value={`Week ${session.week_number}`} />
+          <MetaRow label="Lecture" value={`Lecture ${session.lecture_number}`} />
           <MetaRow
             label="Date"
             value={
@@ -218,7 +218,7 @@ function CoursePrint({ report }: { report: CourseReportData }) {
           <thead>
             <tr className="border-b border-line text-[11px] uppercase text-muted">
               <th className="py-2 pr-3 font-medium">Date</th>
-              <th className="py-2 pr-3 font-medium">Week</th>
+              <th className="py-2 pr-3 font-medium">Lecture</th>
               <th className="py-2 pr-3 font-medium">Title</th>
               <th className="py-2 pr-3 font-medium">Status</th>
               <th className="py-2 pr-3 font-medium">Headcount</th>
@@ -229,7 +229,7 @@ function CoursePrint({ report }: { report: CourseReportData }) {
             {report.sessions.map((s) => (
               <tr key={s.id} className="border-b border-line">
                 <td className="py-2 pr-3 text-ink">{formatDate(s.lecture_date)}</td>
-                <td className="py-2 pr-3 text-ink">Week {s.week_number}</td>
+                <td className="py-2 pr-3 text-ink">Lecture {s.lecture_number}</td>
                 <td className="py-2 pr-3 text-ink">{s.title}</td>
                 <td className="py-2 pr-3 text-ink">{statusLabel(s.status)}</td>
                 <td className="py-2 pr-3 text-ink">{s.headcount === null ? '—' : String(s.headcount)}</td>

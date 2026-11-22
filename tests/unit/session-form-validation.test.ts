@@ -2,18 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   hasSessionFormErrors,
   isValidStartTime,
-  suggestedWeekForLectureDate,
   validateSessionForm,
   type SessionFormInput,
 } from '@/lib/sessionForm';
-import type { SemesterDates } from '@/lib/calendar';
 
-// Semester 2026-01-05 → 2026-04-24. 2026-02-09 is a Monday in week 6.
 // Since v0.4.1 the semester dates no longer gate session creation:
-// the lecturer sets the date, start time and week freely, so these
-// dates only matter for the week auto-suggest rule below.
-const semester: SemesterDates = { start_date: '2026-01-05', end_date: '2026-04-24' };
-
+// the lecturer sets the date and start time freely. Since v0.17.0
+// there is no week field at all — a session has a date and a start
+// time, and its lecture number is derived afterwards from the
+// course's sessions in date order (see ./lectures).
 function validInput(overrides: Partial<SessionFormInput> = {}): SessionFormInput {
   return {
     departmentId: 'dept-it',
@@ -21,7 +18,6 @@ function validInput(overrides: Partial<SessionFormInput> = {}): SessionFormInput
     title: 'Introduction to React Hooks',
     lectureDate: '2026-02-09',
     startTime: '09:00',
-    weekNumber: 6,
     headcount: 60,
     qrExpiresInSeconds: 300,
     lectureRoomId: null,
@@ -42,16 +38,8 @@ describe('validateSessionForm', () => {
     expect(validateSessionForm(validInput({ lectureDate: '2026-05-01' }))).toEqual({});
   });
 
-  it('accepts a lecture date beyond the 15 teaching weeks', () => {
+  it('accepts a lecture date far past the old 15 teaching weeks', () => {
     expect(validateSessionForm(validInput({ lectureDate: '2026-04-22' }))).toEqual({});
-  });
-
-  it('accepts any week with any date — no week/date match is required', () => {
-    // 2026-02-09 falls in week 6; week 5 is accepted anyway.
-    expect(validateSessionForm(validInput({ weekNumber: 5 }))).toEqual({});
-    expect(validateSessionForm(validInput({ weekNumber: 1, lectureDate: '2026-11-16' }))).toEqual(
-      {},
-    );
   });
 
   it('rejects a missing lecture date and an impossible one', () => {
@@ -101,11 +89,6 @@ describe('validateSessionForm', () => {
     expect(validateSessionForm(validInput({ headcount: null }))).toEqual({});
   });
 
-  it('rejects week 0 and week 16', () => {
-    expect(validateSessionForm(validInput({ weekNumber: 0 })).weekNumber).toMatch(/1 and 15/);
-    expect(validateSessionForm(validInput({ weekNumber: 16 })).weekNumber).toMatch(/1 and 15/);
-  });
-
   it('rejects an empty title, department and course', () => {
     const errors = validateSessionForm(
       validInput({ title: '   ', departmentId: '', courseId: '' }),
@@ -135,25 +118,5 @@ describe('isValidStartTime', () => {
     for (const bad of ['', '9:00', '24:00', '12:60', '12:30:00', '12-30', 'noon']) {
       expect(isValidStartTime(bad)).toBe(false);
     }
-  });
-});
-
-describe('suggestedWeekForLectureDate', () => {
-  it('suggests the derived week when the date falls inside the semester', () => {
-    expect(suggestedWeekForLectureDate(semester, '2026-02-09')).toBe(6);
-    expect(suggestedWeekForLectureDate(semester, '2026-01-05')).toBe(1);
-    expect(suggestedWeekForLectureDate(semester, '2026-04-19')).toBe(15);
-  });
-
-  it('suggests nothing when the date falls outside the semester', () => {
-    // The lecturer's chosen week stands; there is no hint to show.
-    expect(suggestedWeekForLectureDate(semester, '2026-11-16')).toBeNull();
-    expect(suggestedWeekForLectureDate(semester, '2026-05-01')).toBeNull();
-    expect(suggestedWeekForLectureDate(semester, '2026-04-22')).toBeNull();
-  });
-
-  it('suggests nothing without a semester or a date', () => {
-    expect(suggestedWeekForLectureDate(null, '2026-02-09')).toBeNull();
-    expect(suggestedWeekForLectureDate(semester, '')).toBeNull();
   });
 });

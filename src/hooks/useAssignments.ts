@@ -127,7 +127,7 @@ export function useAssignments(refreshKey = 0): AssignmentsState {
                 .select(
                   'id, department_id, semester_id, code, title, level, credit_unit, eligibility_threshold, created_at, ' +
                     'departments(name), ' +
-                    'semesters(name, start_date, end_date, academic_session_id, academic_sessions(name, start_date, end_date))',
+                    'semesters(id, lecturer_id, name, start_date, end_date, is_current, created_at, academic_session_id, academic_sessions(name, start_date, end_date))',
                 )
                 .in('id', courseIds)
                 .order('code')
@@ -173,9 +173,11 @@ export function useAssignments(refreshKey = 0): AssignmentsState {
               ? {
                   id: sem.id,
                   academic_session_id: sem.academic_session_id,
+                  lecturer_id: sem.lecturer_id,
                   name: sem.name,
                   start_date: sem.start_date,
                   end_date: sem.end_date,
+                  is_current: sem.is_current,
                   created_at: sem.created_at,
                 }
               : null,

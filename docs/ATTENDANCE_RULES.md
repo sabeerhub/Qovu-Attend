@@ -1,32 +1,19 @@
 # Attendance Rules — UniAttend
 
-## Calendar (Phase 1, implemented 2026-11-15)
+## Calendar (Phase 1, implemented 2026-11-15; lectures, not weeks, since v0.17.0)
 
-- A semester has exactly 15 teaching weeks by default (Week 1–Week 15).
-- Weeks are configurable by academic administrators via the academic
-  session and semester dates; the 15-week default is not hardcoded
-  in a way that prevents configuration, but the week number on a
-  session is always validated to 1–15.
-- **Week derivation (implemented in `src/lib/calendar.ts`):** week 1
-  is the first 7 days starting on the semester `start_date`; week N
-  covers days 7·(N−1) … 7·N−1 after the start date. A lecture date
-  that falls outside the semester dates, or beyond week 15, has no
-  derived week — it is only used to *suggest* a week in the session
-  form. Since v0.4.1 (product-owner decision 2026-11-16, overriding
-  spec §6) the lecturer sets the lecture date, start time and week
-  freely: an out-of-semester date is allowed and the chosen week
-  need not match the derived week. Session creation no longer
-  cross-checks the week against the date or rejects dates outside
-  the semester.
-- History is organized by academic session, semester and week.
+- **Weeks are gone from Qovu entirely (product-owner correction, 2026-11-22).** The unit is the LECTURE: for a course, its sessions in date order are Lecture 1, Lecture 2, Lecture 3… The number is derived, never stored (`src/lib/lectures.ts`) — there is no week number on a session, no week count on a semester, and no week derivation anywhere. The old 15-week semester rule and the "beyond week 15 has no week" rule are both gone.
+- **Semesters are lecturer-owned (v0.17.0).** A semester is a name + academic session + start date, nothing else — no week count, no end date. Every lecturer creates and sees only their own semesters (own-rows RLS); the newest is current by default and "Make current" switches it. New courses and sessions default to the current semester. The start date is display-only information (nothing is computed from it), so it can be edited any time — there is no lock rule.
+- Since v0.4.1 (product-owner decision 2026-11-16, overriding spec §6) the lecturer sets the lecture date and start time freely: an out-of-semester date is allowed. Session creation has no week field and no week/date cross-check.
+- History is organized by academic session, semester and lecture.
 
 ## Sessions
 
 - A lecturer may create multiple attendance sessions for the same
-  course in the same week. Each session is a separate attendance
+  course on the same date. Each session is a separate attendance
   record collection.
 - Required fields: department (authorized assignment only), course,
-  academic session, semester, week number, attendance title / lecture
+  academic session, semester, attendance title / lecture
   topic, lecture date, lecture start time, lecture room, expected/physically counted
   student total, QR expiration duration, classroom verification
   settings.
@@ -262,11 +249,11 @@ must be recorded in the audit log. Any transition to `active`
   the bar — from the bar up to 9 points above it (so 75–84% when
   the bar is 75%); safe — 10 or more points above the bar.
   Students below the bar are not eligible to write the exam.
-- **Week view (W1–W15):** for each week, a student shows attended
-  when they were present in at least one finished session that
-  week, missed when there were finished sessions that week and
-  they were present in none, and no session when the week had no
-  finished sessions. The attended/held counts stay per session.
+- **Lecture view (one cell per held lecture):** for each finished
+  lecture, in lecture order, a student shows attended when they
+  were present in that lecture, missed when they were not. A
+  lecture only exists once held, so there is no "no session"
+  state. The attended/held counts stay per session.
 - **Who gets a row:** every student on the course's class list
   (a student with no records shows 0%), plus any registration
   number that has records but is not on the list (courses without

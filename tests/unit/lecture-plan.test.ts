@@ -212,17 +212,21 @@ describe('sessionInputForPlanEntry', () => {
       name: 'First Semester',
       start_date: '2026-11-16',
       end_date: '2027-03-31',
+      lecturer_id: null,
+      is_current: false,
       created_at: '2026-11-17T00:00:00Z',
     });
     const entry = makePlan({ id: 'a', day_of_week: 2, start_time: '08:00:00' });
     const input = sessionInputForPlanEntry(entry, course, TUESDAY);
     expect(input.lectureDate).toBe('2026-11-17');
     expect(input.startTime).toBe('08:00');
-    expect(input.weekNumber).toBe(1);
     expect(input.title).toBe('Web Technology');
     expect(input.courseId).toBe('course-1');
     expect(input.headcount).toBeNull();
     expect(input.lectureRoomId).toBeNull();
+    // No week suggestion any more (v0.17.0): the lecture number is
+    // derived from the course's sessions in date order.
+    expect('weekNumber' in input).toBe(false);
   });
 
   it('uses the next occurrence when the weekday is not today', () => {
@@ -230,38 +234,44 @@ describe('sessionInputForPlanEntry', () => {
     const entry = makePlan({ id: 'a', day_of_week: 1, start_time: '08:00:00' });
     const input = sessionInputForPlanEntry(entry, course, TUESDAY);
     expect(input.lectureDate).toBe('2026-11-23');
-    expect(input.weekNumber).toBe(1);
+    expect('weekNumber' in input).toBe(false);
   });
 
-  it('suggests the semester week when the date falls inside it', () => {
+  it('does not suggest a week even when the date falls inside the semester', () => {
     const course = makeCourse({
       id: 'semester-1',
       academic_session_id: 'session-1',
       name: 'First Semester',
       start_date: '2026-11-16',
       end_date: '2027-03-31',
+      lecturer_id: null,
+      is_current: false,
       created_at: '2026-11-17T00:00:00Z',
     });
     const entry = makePlan({ id: 'a', day_of_week: 1, start_time: '08:00:00' });
     const input = sessionInputForPlanEntry(entry, course, TUESDAY);
-    // 2026-11-23 is 7 days after the 2026-11-16 semester start: week 2.
+    // 2026-11-23 is 7 days after the semester start — that used to
+    // be "week 2". Weeks are gone: the date and start time are all
+    // the plan prefills.
     expect(input.lectureDate).toBe('2026-11-23');
-    expect(input.weekNumber).toBe(2);
+    expect('weekNumber' in input).toBe(false);
   });
 
-  it('falls back to week 1 when the date is outside the semester', () => {
+  it('prefills date and start time when the date is outside the semester', () => {
     const course = makeCourse({
       id: 'semester-1',
       academic_session_id: 'session-1',
       name: 'First Semester',
       start_date: '2025-09-01',
       end_date: '2026-01-31',
+      lecturer_id: null,
+      is_current: false,
       created_at: '2026-11-17T00:00:00Z',
     });
     const entry = makePlan({ id: 'a', day_of_week: 2, start_time: '08:00:00' });
     const input = sessionInputForPlanEntry(entry, course, TUESDAY);
     expect(input.lectureDate).toBe('2026-11-17');
-    expect(input.weekNumber).toBe(1);
+    expect('weekNumber' in input).toBe(false);
   });
 });
 

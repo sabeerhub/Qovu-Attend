@@ -26,13 +26,11 @@
  * points above it (so 75–84% when the bar is 75%); safe = 10 or
  * more points above the bar.
  *
- * The week map is per week, not per session: a week shows
- * "attended" when the student was present in at least one locked
- * session that week, "missed" when there were locked sessions that
- * week and the student was present in none, and "no session" when
- * the week had no locked sessions. The attended/held counts stay
- * per session, so a student can be 1 of 2 sessions in a week and
- * the week still shows "attended".
+ * The lecture view is one cell per held lecture, in lecture
+ * order: a lecture shows "attended" when the student was present
+ * in it, "missed" when they were not. A lecture only exists once
+ * held (Finalized/Archived), so there is no "no session" state.
+ * The attended/held counts stay per session.
  *
  * Nothing here touches the network or the database: the caller
  * loads the course's sessions, records and class list and passes
@@ -40,7 +38,8 @@
  * percentage would go stale the moment a session is finalized.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isFinalized, MAX_WEEK, MIN_WEEK } from './attendance';
+import { isFinalized } from './attendance';
+import { lectureNumbers } from './lectures';
 import type { AttendanceRecordStatus, SessionStatus } from '@/types/database';
 
 /** The default bar: 75%. */
@@ -64,7 +63,8 @@ export function validateThreshold(value: unknown): string | null {
 /** One session as the computation needs it. */
 export interface EligibilitySession {
   id: string;
-  week_number: number;
+  lecture_date: string;
+  created_at: string;
   status: SessionStatus;
 }
 
@@ -103,7 +103,7 @@ export function bandForPercentage(percentage: number, threshold: number): Eligib
   return 'safe';
 }
 
-export type WeekAttendance = 'attended' | 'missed' | 'no-session';
+export type LectureAttendance = 'attended' | 'missed';
 
 export interface EligibilityRow {
   /** Registration number, as stored (normalized trim + upper). */
@@ -116,8 +116,14 @@ export interface EligibilityRow {
   percentage: number | null;
   /** Null when no session is held yet (nothing to judge against). */
   band: EligibilityBand | null;
-  /** Week 1–15, in order. */
-  weeks: WeekAttendance[];
+  /**
+   * One cell per HELD lecture (Finalized/Archived only), in lecture
+   * order: Lecture 1, Lecture 2, ... A lecture only exists once
+   * held, so there is no "no session" state — a cell is attended
+   * when the student was present in that lecture, missed otherwise.
+   * Empty when no session is held yet.
+   */
+  lectures: LectureAttendance[];
 }
 
 export interface EligibilityInput {
@@ -140,14 +146,14 @@ export function computeEligibility(input: EligibilityInput): EligibilityRow[] {
   const heldIds = new Set(heldSessions.map((s) => s.id));
   const held = heldSessions.length;
 
-  // Locked sessions per week (week 1–15 only).
-  const sessionsByWeek = new Map<number, EligibilitySession[]>();
-  for (const session of heldSessions) {
-    if (session.week_number < MIN_WEEK || session.week_number > MAX_WEEK) continue;
-    const list = sessionsByWeek.get(session.week_number) ?? [];
-    list.push(session);
-    sessionsByWeek.set(session.week_number, list);
-  }
+  // Held lectures in lecture order (date order, ties by creation
+  // order — see ./lectures). The lecture number is derived from
+  // ALL of the course's sessions, so the caller must pass the
+  // full session list, not a held-only subset.
+  const numbers = lectureNumbers(sessions);
+  const heldLectures = heldSessions
+    .map((s) => ({ session: s, lecture: numbers.get(s.id) ?? 0 }))
+    .sort((a, b) => a.lecture - b.lecture);
 
   // Present (verified/manual) session ids per registration number,
   // counting only records in held sessions. One record per session
@@ -185,17 +191,9 @@ export function computeEligibility(input: EligibilityInput): EligibilityRow[] {
     const present = presentByReg.get(regNumber) ?? new Set<string>();
     const attended = present.size;
     const percentage = held > 0 ? (attended / held) * 100 : null;
-    const weeks: WeekAttendance[] = [];
-    for (let week = MIN_WEEK; week <= MAX_WEEK; week += 1) {
-      const weekSessions = sessionsByWeek.get(week);
-      if (!weekSessions || weekSessions.length === 0) {
-        weeks.push('no-session');
-      } else if (weekSessions.some((s) => present.has(s.id))) {
-        weeks.push('attended');
-      } else {
-        weeks.push('missed');
-      }
-    }
+    const lectures: LectureAttendance[] = heldLectures.map(({ session }) =>
+      present.has(session.id) ? 'attended' : 'missed',
+    );
     rows.push({
       regNumber,
       studentName: name,
@@ -203,7 +201,7 @@ export function computeEligibility(input: EligibilityInput): EligibilityRow[] {
       held,
       percentage,
       band: percentage === null ? null : bandForPercentage(percentage, threshold),
-      weeks,
+      lectures,
     });
   }
   rows.sort((a, b) => a.regNumber.localeCompare(b.regNumber));

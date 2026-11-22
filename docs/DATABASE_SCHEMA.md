@@ -63,10 +63,11 @@ Teaching permissions. A lecturer sees only what is assigned here.
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
-| university_id | uuid FK → universities, not null | |
+| university_id | uuid FK → universities, nullable | Null for lecturer-owned sessions (v0.17.0) — they have no university row |
+| lecturer_id | uuid FK → lecturer_profiles, nullable, cascade delete | **v0.17.0:** the lecturer who owns this session; null on the seeded example session |
 | name | text, not null | e.g. `2025/2026` |
 | start_date | date, not null | |
-| end_date | date, not null | check end_date > start_date |
+| end_date | date, nullable | Never asked for (v0.17.0); null on lecturer-owned sessions |
 | created_at | timestamptz, default now() | |
 
 ### semesters
@@ -74,9 +75,11 @@ Teaching permissions. A lecturer sees only what is assigned here.
 |---|---|---|
 | id | uuid PK | |
 | academic_session_id | uuid FK → academic_sessions, not null, cascade delete | |
+| lecturer_id | uuid FK → lecturer_profiles, nullable, cascade delete | **v0.17.0:** the lecturer who owns this semester; null on the seeded example semester |
 | name | text, not null | e.g. `First Semester` |
-| start_date | date, not null | |
-| end_date | date, not null | check end_date > start_date |
+| start_date | date, not null | Display-only information (v0.17.0) — nothing is computed from it |
+| end_date | date, nullable | Never asked for (v0.17.0); null on lecturer-owned semesters |
+| is_current | boolean, not null, default false | **v0.17.0:** the lecturer's current semester. Partial unique index `semesters_one_current_per_lecturer` on (lecturer_id) where is_current — one current semester per lecturer |
 | created_at | timestamptz, default now() | |
 
 ### courses
@@ -119,6 +122,36 @@ caller's own `lecturer_assignments` row (role `lecturer`)
 atomically; returns the created course. Duplicate code in the same
 department + semester raises a clean `course_code_duplicate` error
 via the unique constraint. See `docs/API_CONTRACTS.md`.
+
+### create_lecturer_semester, set_current_semester, update_lecturer_semester (RPCs, v0.17.0)
+
+Lecturer-owned semesters. All three are `SECURITY DEFINER`,
+executable by `authenticated` only, and resolve the caller's
+lecturer profile from `auth.uid()` (error if none) — the client
+never sends a lecturer id. There are NO direct client
+insert/update/delete policies on `semesters` or
+`academic_sessions`; these RPCs are the only writes.
+
+- `create_lecturer_semester(p_session_name, p_name, p_start_date)
+  returns semesters` — finds the caller's own academic session by
+  name, or creates it (no university, no end date); refuses a
+  duplicate semester name in the same session
+  (`semester_duplicate`); clears the caller's previous current
+  semester and inserts the new one as current, in one transaction.
+  Names are trimmed, at most 80 characters.
+- `set_current_semester(p_semester_id) returns semesters` —
+  makes one of the caller's own semesters current, clearing the
+  previous one in the same transaction. The partial unique index
+  is the backstop: two current semesters for one lecturer cannot
+  exist even through a raw API call.
+- `update_lecturer_semester(p_semester_id, p_name, p_start_date)
+  returns semesters` — renames the caller's own semester and/or
+  changes its start date (duplicate-name check included). The
+  academic session name is fixed at creation. The start date is
+  display-only information, so there is no lock rule — it can be
+  edited any time, even after sessions exist.
+
+See `docs/API_CONTRACTS.md`.
 
 ### course_students (v0.9.0 — Student roster)
 | Column | Type | Notes |
@@ -181,7 +214,6 @@ Index on `created_at` (desc). RLS: anonymous INSERT only (`with check (true)`) �
 | title | text, not null | Lecture topic |
 | lecture_date | date, not null | |
 | start_time | time, nullable | Lecture start time (HH:MM), set by the lecturer. Null on sessions created before v0.4.1. Added by `20261116010000_session_start_time.sql` |
-| week_number | integer, not null | **CHECK week_number BETWEEN 1 AND 15** |
 | headcount | integer | expected/physically counted total; check >= 0 when set |
 | qr_expires_in_seconds | integer, default 300 | |
 | status | session_status enum, default `draft` | draft / active / closed / finalized / archived |
@@ -267,7 +299,11 @@ Immutable audit events. No update/delete path is provided in the app.
 - One university → many faculties → many departments → many courses.
 - A lecturer → many assignments → many departments/courses.
 - One course → many attendance sessions.
-- One session → one course, one academic week, many attendance records.
+- One session → one course, many attendance records. A session's
+  lecture number (Lecture 1, Lecture 2, …) is derived from the
+  course's sessions in date order — it is never stored (v0.17.0;
+  the old `week_number` column was dropped by
+  `20261122000000_semesters.sql`).
 - One record → one session.
 
 ## Indexes
@@ -290,6 +326,19 @@ signed-in lecturer may read the reference tables `departments`,
 have options. Course creation itself is server-side only, through
 the `create_lecturer_course` RPC — there is no direct client insert
 policy on `courses` or `lecturer_assignments`.
+
+v0.17.0 change (`20261122000000_semesters.sql`): the broad
+`semesters_authenticated_read` and
+`academic_sessions_authenticated_read` policies are DROPPED. A
+lecturer now reads only their own semesters and academic sessions
+(`lecturer_id = current_lecturer_id()`), plus the ones their
+assignments reference — the seeded example semester/session
+(`lecturer_id` NULL) stays readable through the Phase 1
+assignment-based policies, so existing courses keep working.
+Departments keep their authenticated read. Writes to semesters
+and academic sessions go only through the three v0.17.0 RPCs —
+there is no direct client insert/update/delete policy on either
+table.
 
 v0.5.0 addition (`20261116020000_smart_verification.sql`): the
 `device_registrations` table has RLS on with no policies (service

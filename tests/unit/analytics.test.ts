@@ -1,7 +1,7 @@
 /**
- * Analytics tests (v0.15.0).
+ * Analytics tests (v0.15.0, lecture view v0.17.0).
  *
- * Weekly turnout counts only finished sessions; the course
+ * Per-lecture turnout counts only finished sessions; the course
  * summary reuses the eligibility computation (same held rule,
  * same exact %, same bands); the session review flags shared
  * devices, shared faces and headcount differences — and only
@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
 import {
   atRiskRows,
   computeCourseAnalytics,
+  computeLectureTurnout,
   computeSessionReview,
-  computeWeeklyTurnout,
   type AnalyticsRecord,
   type AnalyticsSession,
 } from '@/lib/analytics';
@@ -30,7 +30,7 @@ function session(
     course_id: 'course-1',
     title: 'Lecture',
     lecture_date: '2026-01-05',
-    week_number: 1,
+    created_at: '2026-01-05T08:00:00Z',
     status: 'finalized',
     headcount: null,
     ...overrides,
@@ -49,14 +49,14 @@ function record(
   };
 }
 
-describe('computeWeeklyTurnout', () => {
-  it('counts only finished sessions, per week, distinct students', () => {
+describe('computeLectureTurnout', () => {
+  it('counts only finished sessions, per lecture, distinct students', () => {
     const sessions = [
-      session({ id: 's1', week_number: 1, status: 'finalized' }),
-      session({ id: 's2', week_number: 1, status: 'finalized' }),
-      session({ id: 's3', week_number: 2, status: 'closed' }),
-      session({ id: 's4', week_number: 2, status: 'active' }),
-      session({ id: 's5', week_number: 3, status: 'draft' }),
+      session({ id: 's1', lecture_date: '2026-01-05', status: 'finalized' }),
+      session({ id: 's2', lecture_date: '2026-01-12', status: 'finalized' }),
+      session({ id: 's3', lecture_date: '2026-01-19', status: 'closed' }),
+      session({ id: 's4', lecture_date: '2026-01-26', status: 'active' }),
+      session({ id: 's5', lecture_date: '2026-02-02', status: 'draft' }),
     ];
     const records = [
       record({ session_id: 's1', registration_number: 'U001' }),
@@ -68,52 +68,64 @@ describe('computeWeeklyTurnout', () => {
       record({ session_id: 's4', registration_number: 'U001' }),
       record({ session_id: 's5', registration_number: 'U001' }),
     ];
-    const weeks = computeWeeklyTurnout(sessions, records);
-    expect(weeks).toHaveLength(15);
-    expect(weeks[0]).toEqual({
-      week: 1,
-      heldSessions: 2,
-      presentStudents: 2,
-      totalSubmissions: 4,
-    });
-    expect(weeks[1]).toEqual({
-      week: 2,
-      heldSessions: 0,
-      presentStudents: 0,
-      totalSubmissions: 0,
-    });
-    expect(weeks[2]).toEqual({
-      week: 3,
-      heldSessions: 0,
-      presentStudents: 0,
-      totalSubmissions: 0,
-    });
+    const turnout = computeLectureTurnout(sessions, records);
+    // Only the two held lectures appear — no empty slots for
+    // lectures that never happened.
+    expect(turnout).toEqual([
+      {
+        lecture: 1,
+        lectureDate: '2026-01-05',
+        title: 'Lecture',
+        presentStudents: 1,
+        totalSubmissions: 1,
+      },
+      {
+        lecture: 2,
+        lectureDate: '2026-01-12',
+        title: 'Lecture',
+        presentStudents: 2,
+        totalSubmissions: 3,
+      },
+    ]);
   });
 
   it('counts archived sessions as held', () => {
-    const sessions = [session({ id: 's1', week_number: 5, status: 'archived' })];
+    const sessions = [session({ id: 's1', status: 'archived' })];
     const records = [record({ session_id: 's1', registration_number: 'U001' })];
-    const weeks = computeWeeklyTurnout(sessions, records);
-    expect(weeks[4].heldSessions).toBe(1);
-    expect(weeks[4].presentStudents).toBe(1);
+    const turnout = computeLectureTurnout(sessions, records);
+    expect(turnout).toHaveLength(1);
+    expect(turnout[0].lecture).toBe(1);
+    expect(turnout[0].presentStudents).toBe(1);
   });
 
-  it('ignores sessions outside weeks 1–15', () => {
-    const sessions = [session({ id: 's1', week_number: 0, status: 'finalized' })];
+  it('numbers lectures across all sessions, not only held ones', () => {
+    const sessions = [
+      session({ id: 's1', lecture_date: '2026-01-05', status: 'draft' }),
+      session({ id: 's2', lecture_date: '2026-01-12', status: 'finalized' }),
+    ];
+    const records = [record({ session_id: 's2', registration_number: 'U001' })];
+    const turnout = computeLectureTurnout(sessions, records);
+    // The draft is Lecture 1 by date order, so the held lecture
+    // is Lecture 2 — the number is derived from all sessions.
+    expect(turnout).toHaveLength(1);
+    expect(turnout[0].lecture).toBe(2);
+  });
+
+  it('returns an empty list when nothing is held', () => {
+    const sessions = [session({ id: 's1', status: 'draft' })];
     const records = [record({ session_id: 's1', registration_number: 'U001' })];
-    const weeks = computeWeeklyTurnout(sessions, records);
-    expect(weeks.every((w) => w.heldSessions === 0)).toBe(true);
+    expect(computeLectureTurnout(sessions, records)).toEqual([]);
   });
 });
 
 describe('computeCourseAnalytics', () => {
-  it('summarizes held vs total, weeks covered, band counts', () => {
+  it('summarizes held vs total, lectures held, band counts', () => {
     const sessions = [
-      session({ id: 's1', week_number: 1, status: 'finalized' }),
-      session({ id: 's2', week_number: 2, status: 'finalized' }),
-      session({ id: 's3', week_number: 2, status: 'archived' }),
-      session({ id: 's4', week_number: 3, status: 'active' }),
-      session({ id: 's5', week_number: 4, status: 'draft' }),
+      session({ id: 's1', lecture_date: '2026-01-05', status: 'finalized' }),
+      session({ id: 's2', lecture_date: '2026-01-12', status: 'finalized' }),
+      session({ id: 's3', lecture_date: '2026-01-19', status: 'archived' }),
+      session({ id: 's4', lecture_date: '2026-01-26', status: 'active' }),
+      session({ id: 's5', lecture_date: '2026-02-02', status: 'draft' }),
     ];
     const students = [
       { reg_number: 'U001', student_name: 'A' },
@@ -140,16 +152,18 @@ describe('computeCourseAnalytics', () => {
     });
     expect(result.totalSessions).toBe(5);
     expect(result.heldSessions).toBe(3);
-    expect(result.weeksCovered).toBe(2);
+    expect(result.lecturesHeld).toBe(3);
     // U001 3/3 safe, U002 2/3 below, U003 1/3 below, U004 0/3 below.
     expect(result.bandCounts).toEqual({ safe: 1, approaching: 0, below: 3 });
     expect(result.rows).toHaveLength(4);
+    expect(result.lectureTurnout).toHaveLength(3);
+    expect(result.lectureTurnout.map((t) => t.lecture)).toEqual([1, 2, 3]);
   });
 
   it('computes average turnout from the class list, exactly', () => {
     const sessions = [
-      session({ id: 's1', week_number: 1, status: 'finalized' }),
-      session({ id: 's2', week_number: 2, status: 'finalized' }),
+      session({ id: 's1', lecture_date: '2026-01-05', status: 'finalized' }),
+      session({ id: 's2', lecture_date: '2026-01-12', status: 'finalized' }),
     ];
     const students = [
       { reg_number: 'U001', student_name: 'A' },
@@ -174,7 +188,7 @@ describe('computeCourseAnalytics', () => {
   });
 
   it('has no average turnout without a class list or without held sessions', () => {
-    const held = [session({ id: 's1', week_number: 1, status: 'finalized' })];
+    const held = [session({ id: 's1', status: 'finalized' })];
     const records = [record({ session_id: 's1', registration_number: 'U001' })];
     const noList = computeCourseAnalytics({
       courseId: 'course-1',
@@ -186,14 +200,14 @@ describe('computeCourseAnalytics', () => {
     expect(noList.averageTurnout).toBeNull();
     const noHeld = computeCourseAnalytics({
       courseId: 'course-1',
-      sessions: [session({ id: 's1', week_number: 1, status: 'active' })],
+      sessions: [session({ id: 's1', status: 'active' })],
       records,
       students: [{ reg_number: 'U001', student_name: 'A' }],
       threshold: 75,
     });
     expect(noHeld.averageTurnout).toBeNull();
     expect(noHeld.heldSessions).toBe(0);
-    expect(noHeld.weeksCovered).toBe(0);
+    expect(noHeld.lecturesHeld).toBe(0);
   });
 
   it('decides bands from the exact percentage — 74.6% is below', () => {
@@ -202,8 +216,8 @@ describe('computeCourseAnalytics', () => {
     // 74.6% exactly would need a bigger denominator; instead
     // verify the boundary through the shared eligibility rule:
     // 3 of 4 is 75% (approaching), 2 of 4 is 50% (below).
-    const sessions = [1, 2, 3, 4].map((week) =>
-      session({ id: `s${week}`, week_number: week, status: 'finalized' }),
+    const sessions = ['2026-01-05', '2026-01-12', '2026-01-19', '2026-01-26'].map(
+      (date, i) => session({ id: `s${i + 1}`, lecture_date: date, status: 'finalized' }),
     );
     const students = [
       { reg_number: 'U001', student_name: 'A' },
@@ -232,7 +246,7 @@ describe('computeCourseAnalytics', () => {
   });
 
   it('counts manual attendance as present, pending as not', () => {
-    const sessions = [session({ id: 's1', week_number: 1, status: 'finalized' })];
+    const sessions = [session({ id: 's1', status: 'finalized' })];
     const students = [
       { reg_number: 'U001', student_name: 'A' },
       { reg_number: 'U002', student_name: 'B' },
@@ -255,7 +269,7 @@ describe('computeCourseAnalytics', () => {
 
 describe('computeSessionReview', () => {
   it('flags a shared device once per hash, however many records used it', () => {
-    const sessions = [session({ id: 's1', week_number: 1, status: 'finalized', headcount: 3 })];
+    const sessions = [session({ id: 's1', status: 'finalized', headcount: 3 })];
     const records = [
       record({ session_id: 's1', registration_number: 'U001', device_fingerprint_hash: 'dev-a' }),
       record({ session_id: 's1', registration_number: 'U002', device_fingerprint_hash: 'dev-a' }),
@@ -264,6 +278,7 @@ describe('computeSessionReview', () => {
     ];
     const reviews = computeSessionReview(sessions, records);
     expect(reviews).toHaveLength(1);
+    expect(reviews[0].lectureNumber).toBe(1);
     expect(reviews[0].reusedDevices).toBe(1);
     expect(reviews[0].sameFace).toBe(0);
     expect(reviews[0].faceFlags).toBe(0);
@@ -272,7 +287,7 @@ describe('computeSessionReview', () => {
   });
 
   it('flags shared faces and server face-review flags', () => {
-    const sessions = [session({ id: 's1', week_number: 1, status: 'closed', headcount: 2 })];
+    const sessions = [session({ id: 's1', status: 'closed', headcount: 2 })];
     const records = [
       record({
         session_id: 's1',
@@ -295,22 +310,22 @@ describe('computeSessionReview', () => {
   });
 
   it('does not flag a headcount difference while the session is still open', () => {
-    const sessions = [session({ id: 's1', week_number: 1, status: 'active', headcount: 10 })];
+    const sessions = [session({ id: 's1', status: 'active', headcount: 10 })];
     const records = [record({ session_id: 's1', registration_number: 'U001' })];
     const reviews = computeSessionReview(sessions, records);
     expect(reviews).toHaveLength(0);
   });
 
   it('does not flag a headcount difference in a draft either', () => {
-    const sessions = [session({ id: 's1', week_number: 1, status: 'draft', headcount: 10 })];
+    const sessions = [session({ id: 's1', status: 'draft', headcount: 10 })];
     const records = [record({ session_id: 's1', registration_number: 'U001' })];
     expect(computeSessionReview(sessions, records)).toHaveLength(0);
   });
 
   it('leaves clean sessions out of the review list', () => {
     const sessions = [
-      session({ id: 's1', week_number: 1, status: 'finalized', headcount: 2 }),
-      session({ id: 's2', week_number: 2, status: 'finalized', headcount: 1 }),
+      session({ id: 's1', lecture_date: '2026-01-05', status: 'finalized', headcount: 2 }),
+      session({ id: 's2', lecture_date: '2026-01-12', status: 'finalized', headcount: 1 }),
     ];
     const records = [
       record({ session_id: 's1', registration_number: 'U001', device_fingerprint_hash: 'dev-a' }),
@@ -321,7 +336,7 @@ describe('computeSessionReview', () => {
   });
 
   it('ignores a session with no records', () => {
-    const sessions = [session({ id: 's1', week_number: 1, status: 'finalized', headcount: 5 })];
+    const sessions = [session({ id: 's1', status: 'finalized', headcount: 5 })];
     expect(computeSessionReview(sessions, [])).toHaveLength(0);
   });
 });
@@ -329,10 +344,10 @@ describe('computeSessionReview', () => {
 describe('atRiskRows', () => {
   it('keeps below + approaching, worst first, safe left out', () => {
     const rows = [
-      { regNumber: 'U003', studentName: 'C', attended: 4, held: 4, percentage: 100, band: 'safe' as const, weeks: [] },
-      { regNumber: 'U001', studentName: 'A', attended: 1, held: 4, percentage: 25, band: 'below' as const, weeks: [] },
-      { regNumber: 'U002', studentName: 'B', attended: 3, held: 4, percentage: 75, band: 'approaching' as const, weeks: [] },
-      { regNumber: 'U004', studentName: 'D', attended: 0, held: 4, percentage: 0, band: 'below' as const, weeks: [] },
+      { regNumber: 'U003', studentName: 'C', attended: 4, held: 4, percentage: 100, band: 'safe' as const, lectures: [] },
+      { regNumber: 'U001', studentName: 'A', attended: 1, held: 4, percentage: 25, band: 'below' as const, lectures: [] },
+      { regNumber: 'U002', studentName: 'B', attended: 3, held: 4, percentage: 75, band: 'approaching' as const, lectures: [] },
+      { regNumber: 'U004', studentName: 'D', attended: 0, held: 4, percentage: 0, band: 'below' as const, lectures: [] },
     ];
     expect(atRiskRows(rows).map((r) => r.regNumber)).toEqual(['U004', 'U001', 'U002']);
   });
@@ -349,9 +364,9 @@ describe('at-risk export (v0.14.0 machinery)', () => {
     threshold: 75,
   };
   const rows = [
-    { regNumber: 'U001', studentName: 'Ada', attended: 1, held: 4, percentage: 25, band: 'below' as const, weeks: [] },
-    { regNumber: 'U002', studentName: '=cmd', attended: 3, held: 4, percentage: 75, band: 'approaching' as const, weeks: [] },
-    { regNumber: 'U003', studentName: 'Chi', attended: 4, held: 4, percentage: 100, band: 'safe' as const, weeks: [] },
+    { regNumber: 'U001', studentName: 'Ada', attended: 1, held: 4, percentage: 25, band: 'below' as const, lectures: [] },
+    { regNumber: 'U002', studentName: '=cmd', attended: 3, held: 4, percentage: 75, band: 'approaching' as const, lectures: [] },
+    { regNumber: 'U003', studentName: 'Chi', attended: 4, held: 4, percentage: 100, band: 'safe' as const, lectures: [] },
   ];
 
   it('builds the report with below + approaching only, worst first', () => {

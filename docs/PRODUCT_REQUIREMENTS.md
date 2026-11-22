@@ -2,13 +2,17 @@
 
 Source: Lecturer Dashboard — Complete Product Specification v1.0
 (`docs/LECTURER_DASHBOARD_SPEC.md`). This document restates that spec in
-requirements form. It adds nothing beyond the spec.
+requirements form, updated for the decisions the owner has made since
+(the spec file itself is a frozen historical record and is not edited).
+It adds nothing beyond the spec and those decisions.
 
 ## Product
 
 University Attendance Management System. Module: Lecturer Portal.
 Primary users: lecturers and authorized university administrators.
-Academic structure: 15-week semester.
+Academic structure: lectures, not weeks — since v0.17.0 weeks are
+gone from Qovu entirely (owner correction, 2026-11-22). A semester
+is a name + academic session + start date, owned by one lecturer.
 
 ## Objective
 
@@ -17,17 +21,20 @@ courses, lecture rooms, attendance sessions, student attendance records,
 historical reports and attendance exports.
 
 Core principle: every attendance record must belong to a specific lecturer,
-department, course, academic session, semester, week and lecture session.
+department, course, academic session, semester and lecture session.
 
-## Navigation (7 sections)
+## Navigation (10 sections)
 
 1. Overview
 2. My Departments
 3. My Courses
-4. Attendance Sessions
-5. Attendance History
-6. Reports & Exports
-7. Profile & Settings
+4. My Lecture Plan
+5. My Semesters
+6. Attendance Sessions
+7. Attendance History
+8. Reports & Exports
+9. Analytics
+10. Profile & Settings
 
 Responsive, mobile-first; desktop and tablet optimized.
 
@@ -66,19 +73,21 @@ lecturer(s).
 
 ### Academic calendar
 
-- Each semester contains exactly 15 configurable teaching weeks by
-  default (Week 1–Week 15).
-- Academic administrators configure academic session and semester dates.
-- History is organized by academic session, semester and week.
-- The week number is selected by the lecturer when creating a session;
-  the system validates it against the selected academic calendar.
+- A semester is a name + academic session + start date, owned by one
+  lecturer (v0.17.0). There is no week count and no end date; the
+  start date is display-only information.
+- Lecturers create and manage their own semesters under My Semesters;
+  the newest is current by default and "Make current" switches it.
+- History is organized by academic session, semester and lecture.
+- A session has a date + start time; its lecture number (Lecture 1,
+  Lecture 2, …) is derived from the course's sessions in date order.
 
 ### Attendance sessions
 
-- Multiple sessions per course per week are allowed (e.g. CIT 301,
-  Week 5: three separate sessions).
+- Multiple sessions per course on one date are allowed (e.g. CIT 301,
+  three separate sessions on one day).
 - Required fields: department (from authorized assignments), course,
-  academic session, semester, week number, attendance title / lecture
+  academic session, semester, attendance title / lecture
   topic, lecture date, lecture room, expected/physically counted student
   total, QR expiration duration, classroom verification settings.
 - The system records lecturer, creation timestamp and session status
@@ -106,23 +115,23 @@ lecturer(s).
 
 - Permanent core feature. Lecturers can revisit completed sessions at
   any time within their authorized access.
-- Filters: department, course code, academic session, semester, week
+- Filters: department, course code, academic session, semester, lecture
   number, date range, attendance title, session status.
 - Historical session detail shows title, department/faculty, course,
-  session/semester, week, date/time, room, lecturer, headcount, verified,
+  session/semester, lecture, date/time, room, lecturer, headcount, verified,
   manual, pending/rejected, registration numbers and statuses,
   verification details where permitted, and audit history.
 - Finalized historical records cannot be silently rewritten.
 
 Built in v0.14.0 with department, course, status and date-range
 filters; opening a session shows the session monitor (counts,
-records, manual attendance, lifecycle, exports). Semester, week
+records, manual attendance, lifecycle, exports). Semester, lecture
 and title filters and an audit-history view are not built yet.
 
 ### Reports and exports (Phase 3 — built v0.14.0)
 
 - PDF: clean printable A4 report — university name/logo, faculty and
-  department, course code/title, session/semester, week, title, date and
+  department, course code/title, session/semester, lecture, title, date and
   room, lecturer name, headcount, attendance summary, registration
   numbers, status, signature area, generation date. Professional print
   layout, page numbers, repeated table headers on multi-page reports.

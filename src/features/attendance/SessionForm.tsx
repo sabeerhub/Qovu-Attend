@@ -1,12 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
-import { isValidWeekNumber, weekOptions } from '@/lib/attendance';
-import { weekForDate } from '@/lib/calendar';
 import { createDraftSession } from '@/lib/sessionCreation';
 import {
   QR_EXPIRY_OPTIONS,
   hasSessionFormErrors,
-  suggestedWeekForLectureDate,
   validateSessionForm,
   type SessionFormErrors,
 } from '@/lib/sessionForm';
@@ -27,15 +24,14 @@ const QR_EXPIRY_LABELS: Record<number, string> = {
  * from the lecturer's authorized assignments; academic session and
  * semester are derived from the chosen course; lecturer id, timestamp
  * and status='draft' are set by the system, never taken from the form.
- * The lecturer sets the lecture date, start time and week freely
+ * The lecturer sets the lecture date and start time freely
  * (product-owner decision 2026-11-16, overriding spec §6): the
- * semester date range no longer gates the date, and the chosen week
- * need not match the week the date falls in. When the picked date
- * falls inside the semester, the derived week is suggested in the
- * week select but stays lecturer-editable; when it falls outside,
- * there is no suggestion and the chosen week stands. Week is
- * validated client-side (1–15) and again by the database CHECK
- * constraint. Multiple sessions per course per week are allowed.
+ * semester date range no longer gates the date. A session has a date
+ * and a start time only — there is no week field (v0.17.0: weeks are
+ * gone from Qovu entirely). Its lecture number (Lecture 1, Lecture
+ * 2, ...) is derived afterwards from the course's sessions in date
+ * order (see ./lectures). Multiple sessions per course on one date
+ * are allowed.
  *
  * Classroom passcode (Phase 2): a secure 6-digit passcode is generated
  * server-side when the session is activated, together with the QR
@@ -61,7 +57,6 @@ export function SessionForm({
   const [title, setTitle] = useState('');
   const [lectureDate, setLectureDate] = useState('');
   const [startTime, setStartTime] = useState('');
-  const [weekNumber, setWeekNumber] = useState(1);
   const [headcount, setHeadcount] = useState('');
   const [qrExpiresInSeconds, setQrExpiresInSeconds] = useState(300);
   const [lectureRoomId, setLectureRoomId] = useState('');
@@ -72,9 +67,7 @@ export function SessionForm({
 
   const departmentCourses = courses.filter((c) => c.department_id === departmentId);
   const selectedCourse = courses.find((c) => c.id === courseId) ?? null;
-  const semester = selectedCourse?.semester ?? null;
   const departmentRooms = rooms.filter((r) => r.department_id === departmentId);
-  const derivedWeek = semester && lectureDate ? weekForDate(semester, lectureDate) : null;
 
   function onDepartmentChange(value: string) {
     setDepartmentId(value);
@@ -83,32 +76,16 @@ export function SessionForm({
     setFieldErrors({});
   }
 
-  /**
-   * When the picked date falls inside the course semester, suggest
-   * the week it falls in (the select stays lecturer-editable); when
-   * it falls outside, leave the week exactly as the lecturer chose it.
-   */
-  function onLectureDateChange(value: string) {
-    setLectureDate(value);
-    const suggested = suggestedWeekForLectureDate(semester, value);
-    if (suggested !== null) setWeekNumber(suggested);
-  }
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setSuccess(false);
-    if (!isValidWeekNumber(weekNumber)) {
-      setFieldErrors({ weekNumber: 'Week number must be between 1 and 15.' });
-      return;
-    }
     const errors = validateSessionForm({
       departmentId,
       courseId,
       title,
       lectureDate,
       startTime,
-      weekNumber,
       headcount: headcount === '' ? null : Number(headcount),
       qrExpiresInSeconds,
       lectureRoomId: lectureRoomId === '' ? null : lectureRoomId,
@@ -130,7 +107,6 @@ export function SessionForm({
       title,
       lectureDate,
       startTime,
-      weekNumber,
       headcount: headcount === '' ? null : Number(headcount),
       qrExpiresInSeconds,
     });
@@ -221,7 +197,7 @@ export function SessionForm({
             required
             type="date"
             value={lectureDate}
-            onChange={(e) => onLectureDateChange(e.target.value)}
+            onChange={(e) => setLectureDate(e.target.value)}
           />
           {fieldErrors.lectureDate ? (
             <span className="text-[13px] font-normal text-danger" role="alert">
@@ -245,31 +221,6 @@ export function SessionForm({
           ) : null}
         </label>
       </div>
-      {derivedWeek !== null ? (
-        <p className="text-[13px] text-muted">
-          This date falls in week {derivedWeek} of the semester.
-        </p>
-      ) : null}
-
-      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink">
-        Week number
-        <select
-          className="h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink"
-          value={weekNumber}
-          onChange={(e) => setWeekNumber(Number(e.target.value))}
-        >
-          {weekOptions().map((w) => (
-            <option key={w} value={w}>
-              Week {w}
-            </option>
-          ))}
-        </select>
-        {fieldErrors.weekNumber ? (
-          <span className="text-[13px] font-normal text-danger" role="alert">
-            {fieldErrors.weekNumber}
-          </span>
-        ) : null}
-      </label>
 
       <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink">
         Lecture room (optional)

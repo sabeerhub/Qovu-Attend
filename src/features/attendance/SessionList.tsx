@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { transitionSession } from '@/lib/edgeFunctions';
+import { lectureNumbers } from '@/lib/lectures';
 import { DRAFT_SESSION_SELECT } from '@/lib/sessionCreation';
 import { locationErrorMessage, nextLocationStep, queryLocationPermission, requestDeviceLocation, type LocationPermissionState } from '@/lib/geo';
 import { LocationAllowPanel, LocationBlockedPanel } from '@/components/ui/location-permission';
@@ -127,6 +128,10 @@ export function SessionList({
     }
   }
 
+  // Lecture numbers come from the full loaded set (this list loads
+  // every own session), in date order per course — see ./lectures.
+  const numbers = lectureNumbers(state.sessions);
+
   return (
     <>
       {actionError ? (
@@ -165,7 +170,7 @@ export function SessionList({
               <div className="min-w-0">
                 <p className="text-[15px] font-medium text-ink">{session.title}</p>
                 <p className="mt-0.5 text-[13px] text-muted">
-                  {session.courses?.code ?? '—'} · Week {session.week_number} ·{' '}
+                  {session.courses?.code ?? '—'} · Lecture {numbers.get(session.id) ?? 0} ·{' '}
                   {session.lecture_date}
                 </p>
               </div>
@@ -200,7 +205,7 @@ export function SessionList({
           <tr className="border-b border-line text-[12px] uppercase text-muted">
             <th className="py-2 pr-4 font-medium">Title</th>
             <th className="py-2 pr-4 font-medium">Course</th>
-            <th className="py-2 pr-4 font-medium">Week</th>
+            <th className="py-2 pr-4 font-medium">Lecture</th>
             <th className="py-2 pr-4 font-medium">Date</th>
             <th className="py-2 pr-4 font-medium">Status</th>
             <th className="py-2 font-medium"> </th>
@@ -211,7 +216,7 @@ export function SessionList({
             <tr key={session.id} className="border-b border-line last:border-b-0">
               <td className="py-3 pr-4 text-ink">{session.title}</td>
               <td className="py-3 pr-4 text-muted">{session.courses?.code ?? '—'}</td>
-              <td className="py-3 pr-4 text-muted">Week {session.week_number}</td>
+              <td className="py-3 pr-4 text-muted">Lecture {numbers.get(session.id) ?? 0}</td>
               <td className="py-3 pr-4 text-muted">{session.lecture_date}</td>
               <td className="py-3 pr-4">
                 <StatusBadge status={session.status} />

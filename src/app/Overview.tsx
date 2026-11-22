@@ -102,7 +102,7 @@ export function Overview() {
                         {session.title}
                       </p>
                       <p className="text-[13px] text-muted">
-                        Week {session.week_number} · {session.lecture_date}
+                        Lecture {session.lecture_number} · {session.lecture_date}
                       </p>
                     </div>
                     <StatusBadge status={session.status} />

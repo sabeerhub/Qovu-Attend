@@ -54,7 +54,7 @@ export function CourseExport({
       try {
         const { data: sessionData, error: sessionError } = await supabase
           .from('attendance_sessions')
-          .select('id, title, lecture_date, week_number, status, headcount')
+          .select('id, title, lecture_date, created_at, status, headcount')
           .eq('course_id', course.id)
           .order('lecture_date', { ascending: true });
         if (sessionError) throw new Error(sessionError.message);

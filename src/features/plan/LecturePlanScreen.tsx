@@ -51,10 +51,11 @@ interface PlanRowRaw {
  *
  * "Start session" turns one planned lecture into a Draft attendance
  * session (date = the next occurrence of its weekday, never a past
- * date; start time and week prefilled from the plan) and hands the
- * created session to `onOpenSession`, which takes the lecturer
- * straight into the session workspace to review the headcount and
- * activate. The plan only prefills — it never decides.
+ * date; start time prefilled from the plan) and hands the created
+ * session to `onOpenSession`, which takes the lecturer straight
+ * into the session workspace to review the headcount and activate.
+ * The plan only prefills — it never decides. The lecture number
+ * is derived afterwards from the course's sessions in date order.
  */
 export function LecturePlanScreen({
   onOpenSession,
@@ -169,9 +170,9 @@ export function LecturePlanScreen({
   /**
    * Turn one planned lecture into a Draft session and open it in
    * the session workspace. The date is the next occurrence of the
-   * entry's weekday (today when it is today); the week is suggested
-   * from the course semester; the title is the course title. The
-   * lecturer reviews the headcount and activates from the monitor —
+   * entry's weekday (today when it is today); the start time comes
+   * from the plan; the title is the course title. The lecturer
+   * reviews the headcount and activates from the monitor —
    * nothing here is final.
    */
   async function onStartSession(plan: LecturePlanRow) {
@@ -189,7 +190,6 @@ export function LecturePlanScreen({
       title: input.title,
       lectureDate: input.lectureDate,
       startTime: input.startTime,
-      weekNumber: input.weekNumber,
       headcount: null,
       qrExpiresInSeconds: input.qrExpiresInSeconds,
       lectureRoomId: null,

@@ -7,13 +7,13 @@
  * valuable thing here is the at-risk list (below the bar, and
  * close to it), ready to hand to the head of department. The count
  * is "classes actually held": strikes and cancelled lectures mean
- * a semester rarely holds all 15 weeks, so only finished sessions
- * (Finalized or Archived) count as held — exactly the eligibility
- * rule — and the week grid shows plainly which weeks had a
- * session and which did not.
+ * a semester rarely holds every planned lecture, so only finished
+ * sessions (Finalized or Archived) count as held — exactly the
+ * eligibility rule — and the per-lecture grid shows plainly how
+ * many students came to each lecture.
  *
  * Course first, names second: a course is one summary row
- * (sessions finished, weeks covered, average turnout, how many
+ * (sessions finished, lectures held, average turnout, how many
  * students are safe / close / below). A 400-student list with no
  * summary is a failure, so the detail comes after the summary.
  *
@@ -29,14 +29,19 @@
  * (`computeEligibility`) — same held-session rule, same exact
  * percentage, same bands — so Analytics can never disagree with
  * the Eligibility screen.
+ *
+ * Lectures, not weeks (v0.17.0): a lecture is one held session,
+ * numbered in date order within its course (see ./lectures).
+ * There is no week concept anywhere in this file any more.
  */
-import { MAX_WEEK, MIN_WEEK, isFinalized } from './attendance';
+import { isFinalized } from './attendance';
 import {
   computeEligibility,
   isHeldSession,
   isPresentStatus,
   type EligibilityRow,
 } from './eligibility';
+import { lectureNumbers } from './lectures';
 import type { AttendanceRecordStatus, SessionStatus } from '@/types/database';
 
 /** One session, as analytics needs it. */
@@ -45,7 +50,7 @@ export interface AnalyticsSession {
   course_id: string;
   title: string;
   lecture_date: string;
-  week_number: number;
+  created_at: string;
   status: SessionStatus;
   headcount: number | null;
 }
@@ -66,64 +71,56 @@ export interface AnalyticsStudent {
   student_name: string | null;
 }
 
-/** One week's turnout. */
-export interface WeekTurnout {
-  week: number;
-  /** Finished sessions (Finalized/Archived) that week. */
-  heldSessions: number;
-  /** Distinct students present in at least one held session that week. */
+/** One held lecture's turnout. */
+export interface LectureTurnout {
+  /** Lecture number within the course (date order). */
+  lecture: number;
+  lectureDate: string;
+  title: string;
+  /** Distinct students present in this lecture. */
   presentStudents: number;
-  /** All records in held sessions that week, any status. */
+  /** All records in this lecture, any status. */
   totalSubmissions: number;
 }
 
 /**
- * Turnout per week, W1–W15 in order. Only finished sessions
- * count: Draft, Active and Closed sessions do not count yet,
- * because attendance can still change in them.
+ * Turnout per held lecture, in lecture order. Only finished
+ * sessions count: Draft, Active and Closed sessions do not count
+ * yet, because attendance can still change in them. A lecture
+ * only exists once held — there are no empty slots for weeks or
+ * lectures that never happened.
  */
-export function computeWeeklyTurnout(
-  sessions: Pick<AnalyticsSession, 'id' | 'week_number' | 'status'>[],
+export function computeLectureTurnout(
+  sessions: Pick<AnalyticsSession, 'id' | 'lecture_date' | 'created_at' | 'title' | 'status'>[],
   records: Pick<AnalyticsRecord, 'session_id' | 'registration_number' | 'status'>[],
-): WeekTurnout[] {
+): LectureTurnout[] {
   const held = sessions.filter(isHeldSession);
   const heldIds = new Set(held.map((s) => s.id));
-  const heldById = new Map(held.map((s) => [s.id, s]));
-  const heldByWeek = new Map<number, Set<string>>();
-  for (const session of held) {
-    if (session.week_number < MIN_WEEK || session.week_number > MAX_WEEK) continue;
-    const set = heldByWeek.get(session.week_number) ?? new Set<string>();
-    set.add(session.id);
-    heldByWeek.set(session.week_number, set);
-  }
+  const numbers = lectureNumbers(sessions);
 
-  const presentByWeek = new Map<number, Set<string>>();
-  const submissionsByWeek = new Map<number, number>();
+  const presentBySession = new Map<string, Set<string>>();
+  const submissionsBySession = new Map<string, number>();
   for (const record of records) {
     if (!heldIds.has(record.session_id)) continue;
-    const session = heldById.get(record.session_id);
-    if (!session) continue;
-    if (session.week_number < MIN_WEEK || session.week_number > MAX_WEEK) continue;
-    submissionsByWeek.set(
-      session.week_number,
-      (submissionsByWeek.get(session.week_number) ?? 0) + 1,
+    submissionsBySession.set(
+      record.session_id,
+      (submissionsBySession.get(record.session_id) ?? 0) + 1,
     );
     if (!isPresentStatus(record.status)) continue;
-    const set = presentByWeek.get(session.week_number) ?? new Set<string>();
+    const set = presentBySession.get(record.session_id) ?? new Set<string>();
     set.add(record.registration_number);
-    presentByWeek.set(session.week_number, set);
+    presentBySession.set(record.session_id, set);
   }
 
-  const weeks: WeekTurnout[] = [];
-  for (let week = MIN_WEEK; week <= MAX_WEEK; week += 1) {
-    weeks.push({
-      week,
-      heldSessions: heldByWeek.get(week)?.size ?? 0,
-      presentStudents: presentByWeek.get(week)?.size ?? 0,
-      totalSubmissions: submissionsByWeek.get(week) ?? 0,
-    });
-  }
-  return weeks;
+  return held
+    .map((session) => ({
+      lecture: numbers.get(session.id) ?? 0,
+      lectureDate: session.lecture_date,
+      title: session.title,
+      presentStudents: presentBySession.get(session.id)?.size ?? 0,
+      totalSubmissions: submissionsBySession.get(session.id) ?? 0,
+    }))
+    .sort((a, b) => a.lecture - b.lecture);
 }
 
 /** One session's review flags — numbers to review, never a verdict. */
@@ -131,7 +128,7 @@ export interface SessionReview {
   sessionId: string;
   title: string;
   lectureDate: string;
-  weekNumber: number;
+  lectureNumber: number;
   status: SessionStatus;
   headcount: number | null;
   totalRecords: number;
@@ -176,6 +173,7 @@ export function computeSessionReview(
     list.push(record);
     recordsBySession.set(record.session_id, list);
   }
+  const numbers = lectureNumbers(sessions);
 
   const reviews: SessionReview[] = [];
   for (const session of sessions) {
@@ -209,7 +207,7 @@ export function computeSessionReview(
       sessionId: session.id,
       title: session.title,
       lectureDate: session.lecture_date,
-      weekNumber: session.week_number,
+      lectureNumber: numbers.get(session.id) ?? 0,
       status: session.status,
       headcount: session.headcount,
       totalRecords: sessionRecords.length,
@@ -248,8 +246,8 @@ export interface CourseAnalytics {
   courseId: string;
   totalSessions: number;
   heldSessions: number;
-  /** Weeks 1–15 with at least one finished session. */
-  weeksCovered: number;
+  /** Finished sessions — the lectures held. A count, no total. */
+  lecturesHeld: number;
   /**
    * Exact average share of the class present per finished
    * session, or null when it cannot be worked out (no finished
@@ -259,7 +257,8 @@ export interface CourseAnalytics {
   bandCounts: { safe: number; approaching: number; below: number };
   /** The eligibility rows themselves — same rule, same bands. */
   rows: EligibilityRow[];
-  weekly: WeekTurnout[];
+  /** Turnout per held lecture, in lecture order. */
+  lectureTurnout: LectureTurnout[];
   reviewSessions: SessionReview[];
 }
 
@@ -282,7 +281,12 @@ export function computeCourseAnalytics(input: CourseAnalyticsInput): CourseAnaly
   const heldIds = new Set(heldSessions.map((s) => s.id));
 
   const rows = computeEligibility({
-    sessions: sessions.map((s) => ({ id: s.id, week_number: s.week_number, status: s.status })),
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      lecture_date: s.lecture_date,
+      created_at: s.created_at,
+      status: s.status,
+    })),
     records: records.map((r) => ({
       session_id: r.session_id,
       registration_number: r.registration_number,
@@ -296,12 +300,6 @@ export function computeCourseAnalytics(input: CourseAnalyticsInput): CourseAnaly
   for (const row of rows) {
     if (row.band !== null) bandCounts[row.band] += 1;
   }
-
-  const weeksCovered = new Set(
-    heldSessions
-      .filter((s) => s.week_number >= MIN_WEEK && s.week_number <= MAX_WEEK)
-      .map((s) => s.week_number),
-  ).size;
 
   // Average turnout = present records in finished sessions ÷
   // (finished sessions × class size). One record per number per
@@ -321,11 +319,11 @@ export function computeCourseAnalytics(input: CourseAnalyticsInput): CourseAnaly
     courseId,
     totalSessions: sessions.length,
     heldSessions: heldSessions.length,
-    weeksCovered,
+    lecturesHeld: heldSessions.length,
     averageTurnout,
     bandCounts,
     rows,
-    weekly: computeWeeklyTurnout(sessions, records),
+    lectureTurnout: computeLectureTurnout(sessions, records),
     reviewSessions: computeSessionReview(sessions, records),
   };
 }

@@ -28,17 +28,18 @@ Qovu is lecturer attendance that verifies who is really in the hall. A lecturer 
 - **Headcount cross-check.** The lecturer counts the hall first. If verified + manual attendance passes the headcount, the session is flagged for review — a mismatch is never automatic fraud.
 - **Compulsory live selfie.** Every submission needs a live selfie from the front camera. If the same face is used for two registration numbers in one session, the lecturer reviews it with the photo. No front camera? The lecturer adds the student by hand.
 - **Class lists with CSV import.** Add students one by one or import a CSV with a preview first — what will be added, what is already on the list, what is repeated, what has problems. Only registration numbers on the list can submit.
-- **Eligibility — the 75% check.** Attendance % per student per course, counted from sessions actually held. The bar is 75% by default and the lecturer can change it per course, with a week-by-week (W1–W15) view.
+- **Eligibility — the 75% check.** Attendance % per student per course, counted from sessions actually held. The bar is 75% by default and the lecturer can change it per course, with a lecture-by-lecture view (one mark per finished lecture).
 - **Mark all as arrived.** One tap marks the whole class list present, skipping anyone who already submitted, with a confirm step first.
 - **My Lecture Plan.** A weekly timetable (Monday–Saturday). One tap turns a planned lecture into a live session.
+- **My Semesters.** Your own semesters — a name, an academic session and a start date, nothing else. The newest is current by default; new courses use it. One university or a hundred, every lecturer sets their own.
 - **Exports — PDF + CSV.** One session or a whole course: the spreadsheet keeps every session's detail (registration number, status, method, time, reason), and the printed report is the A4 summary with the session list, per-student attended/held/%, and a signature area. Only your own assigned records, ever.
-- **Analytics.** One screen across all your courses: sessions finished, weeks covered, average turnout, and the at-risk list (below the bar and close to it) ready to download or print for the department. Sessions to review show shared devices, shared faces and headcount differences — numbers to review, never automatic fraud.
+- **Analytics.** One screen across all your courses: sessions finished, lectures held, average turnout, and the at-risk list (below the bar and close to it) ready to download or print for the department. Sessions to review show shared devices, shared faces and headcount differences — numbers to review, never automatic fraud.
 - **History.** Every session stays available, filterable by department, course, status and date — open any session to see its detail and export it.
 - **Contact reports by email.** The contact form sends a report straight to the owner's inbox.
 
 ## How it works
 
-1. **Before the lecture.** Create the course, add the class list (CSV import), plan the week in My Lecture Plan.
+1. **Before the lecture.** Create the course, add the class list (CSV import), set up your semester in My Semesters, plan the week in My Lecture Plan.
 2. **In the hall.** Start the session, count the hall, activate inside the hall, project the QR or read out the 6-digit code. Students scan or type the code, allow location, take a live selfie — and Qovu checks the code, the location, the device, the class list and the face.
 3. **After the lecture.** Close the session, check the headcount against verified + manual attendance, finalise. At the end of the semester, eligibility shows who is below the bar.
 

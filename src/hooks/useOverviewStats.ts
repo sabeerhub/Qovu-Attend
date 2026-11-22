@@ -8,6 +8,7 @@ import {
   coursesWithNoSessions,
   distinctCourseIds,
 } from '@/lib/assignments';
+import { lectureNumbers } from '@/lib/lectures';
 import type { AttendanceRecordStatus, SessionStatus } from '@/types/database';
 
 export interface OverviewStats {
@@ -21,7 +22,8 @@ export interface RecentSession {
   id: string;
   title: string;
   lecture_date: string;
-  week_number: number;
+  /** Lecture number within the course (date order). */
+  lecture_number: number;
   status: SessionStatus;
   courseCode: string | null;
 }
@@ -62,7 +64,6 @@ interface SessionRow {
   semester_id: string;
   title: string;
   lecture_date: string;
-  week_number: number;
   status: SessionStatus;
   created_at: string;
   courses: { code: string } | null;
@@ -125,7 +126,7 @@ export function useOverviewStats(departmentId: string | null): OverviewState {
           ? supabase
               .from('attendance_sessions')
               .select(
-                'id, course_id, semester_id, title, lecture_date, week_number, status, created_at, courses(code)',
+                'id, course_id, semester_id, title, lecture_date, status, created_at, courses(code)',
               )
               .in('course_id', courseIds)
               .order('created_at', { ascending: false })
@@ -157,6 +158,10 @@ export function useOverviewStats(departmentId: string | null): OverviewState {
         if (recentRecordRes.error) throw new Error(recentRecordRes.error.message);
 
         if (cancelled) return;
+        // Lecture numbers come from the full loaded set (this
+        // hook loads every session for the visible courses), in
+        // date order per course — see ./lectures.
+        const numbers = lectureNumbers(sessions);
         const sessionKeys = new Set(sessions.map((s) => `${s.course_id}:${s.semester_id}`));
         const attention = coursesWithNoSessions(filteredCourses, sessionKeys).map((c) => ({
           id: c.id,
@@ -180,7 +185,7 @@ export function useOverviewStats(departmentId: string | null): OverviewState {
             id: s.id,
             title: s.title,
             lecture_date: s.lecture_date,
-            week_number: s.week_number,
+            lecture_number: numbers.get(s.id) ?? 0,
             status: s.status,
             courseCode: s.courses?.code ?? null,
           })),

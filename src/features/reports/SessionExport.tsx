@@ -36,9 +36,17 @@ interface CourseJoinRow {
 
 export function SessionExport({
   session,
+  lectureNumber,
   records,
 }: {
   session: AttendanceSession;
+  /**
+   * Lecture number within the course (date order), derived by the
+   * monitor from the course's sessions. Null while it loads — the
+   * buttons stay disabled until it is known, so no file is ever
+   * stamped with a wrong number.
+   */
+  lectureNumber: number | null;
   /** Null while the monitor is still loading the records. */
   records: AttendanceRecord[] | null;
 }) {
@@ -113,20 +121,27 @@ export function SessionExport({
     };
   }, [session.course_id, session.lecture_room_id]);
 
-  const busy = contextState.status === 'loading' || records === null;
+  const busy = contextState.status === 'loading' || records === null || lectureNumber === null;
 
   function downloadCsv() {
-    if (contextState.status !== 'ready' || records === null) return;
+    if (contextState.status !== 'ready' || records === null || lectureNumber === null) return;
     downloadTextFile(
-      sessionCsvFilename(contextState.context.courseCode, session),
-      sessionRecordsToCsv(contextState.context, session, records),
+      sessionCsvFilename(contextState.context.courseCode, {
+        lecture_date: session.lecture_date,
+        lecture_number: lectureNumber,
+      }),
+      sessionRecordsToCsv(
+        contextState.context,
+        { title: session.title, lecture_date: session.lecture_date, lecture_number: lectureNumber },
+        records,
+      ),
       'text/csv;charset=utf-8',
     );
   }
 
   function printPdf() {
-    if (contextState.status !== 'ready' || records === null) return;
-    setPrintReport(buildSessionReport(contextState.context, session, records));
+    if (contextState.status !== 'ready' || records === null || lectureNumber === null) return;
+    setPrintReport(buildSessionReport(contextState.context, session, records, lectureNumber));
   }
 
   return (

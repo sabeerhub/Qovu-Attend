@@ -16,10 +16,16 @@ import {
 
 function makeSession(
   id: string,
-  week: number,
+  lectureDate: string,
   status: EligibilitySession['status'],
+  createdAt?: string,
 ): EligibilitySession {
-  return { id, week_number: week, status };
+  return {
+    id,
+    lecture_date: lectureDate,
+    created_at: createdAt ?? `${lectureDate}T08:00:00Z`,
+    status,
+  };
 }
 
 function makeRecord(
@@ -35,17 +41,17 @@ const STUDENTS = [
   { reg_number: 'FUD/002', student_name: null },
 ];
 
-/** Four locked sessions (weeks 1–4) and one of each other status. */
+/** Four held lectures (Lectures 1–4) and one of each other status. */
 function baseInput(overrides: Partial<EligibilityInput> = {}): EligibilityInput {
   return {
     sessions: [
-      makeSession('s1', 1, 'finalized'),
-      makeSession('s2', 2, 'finalized'),
-      makeSession('s3', 3, 'archived'),
-      makeSession('s4', 4, 'finalized'),
-      makeSession('s5', 5, 'draft'),
-      makeSession('s6', 6, 'active'),
-      makeSession('s7', 7, 'closed'),
+      makeSession('s1', '2026-01-05', 'finalized'),
+      makeSession('s2', '2026-01-12', 'finalized'),
+      makeSession('s3', '2026-01-19', 'archived'),
+      makeSession('s4', '2026-01-26', 'finalized'),
+      makeSession('s5', '2026-02-02', 'draft'),
+      makeSession('s6', '2026-02-09', 'active'),
+      makeSession('s7', '2026-02-16', 'closed'),
     ],
     records: [
       makeRecord('s1', 'FUD/001', 'verified'),
@@ -75,11 +81,11 @@ describe('isPresentStatus', () => {
 
 describe('isHeldSession', () => {
   it('only finalized and archived sessions count as held', () => {
-    expect(isHeldSession(makeSession('a', 1, 'finalized'))).toBe(true);
-    expect(isHeldSession(makeSession('a', 1, 'archived'))).toBe(true);
-    expect(isHeldSession(makeSession('a', 1, 'draft'))).toBe(false);
-    expect(isHeldSession(makeSession('a', 1, 'active'))).toBe(false);
-    expect(isHeldSession(makeSession('a', 1, 'closed'))).toBe(false);
+    expect(isHeldSession(makeSession('a', '2026-01-05', 'finalized'))).toBe(true);
+    expect(isHeldSession(makeSession('a', '2026-01-05', 'archived'))).toBe(true);
+    expect(isHeldSession(makeSession('a', '2026-01-05', 'draft'))).toBe(false);
+    expect(isHeldSession(makeSession('a', '2026-01-05', 'active'))).toBe(false);
+    expect(isHeldSession(makeSession('a', '2026-01-05', 'closed'))).toBe(false);
   });
 });
 
@@ -160,10 +166,10 @@ describe('computeEligibility — attended / held math', () => {
     expect(rows).toHaveLength(0);
   });
 
-  it('no held sessions yet: percentage and band are null', () => {
+  it('no held sessions yet: percentage, band and lectures are empty', () => {
     const rows = computeEligibility(
       baseInput({
-        sessions: [makeSession('s5', 5, 'draft')],
+        sessions: [makeSession('s5', '2026-02-02', 'draft')],
         records: [],
       }),
     );
@@ -172,7 +178,7 @@ describe('computeEligibility — attended / held math', () => {
       expect(row.held).toBe(0);
       expect(row.percentage).toBeNull();
       expect(row.band).toBeNull();
-      expect(row.weeks).toEqual(Array(15).fill('no-session'));
+      expect(row.lectures).toEqual([]);
     }
   });
 
@@ -220,38 +226,23 @@ describe('bandForPercentage — the exact percentage decides', () => {
   });
 });
 
-describe('computeEligibility — week map (W1–W15)', () => {
-  it('maps attended, missed and no-session weeks', () => {
+describe('computeEligibility — lecture view (one cell per held lecture)', () => {
+  it('maps attended and missed lectures, in lecture order', () => {
     const rows = computeEligibility(baseInput());
     const amina = rows.find((r) => r.regNumber === 'FUD/001');
-    // W1 verified, W2 manual, W3 verified, W4 pending (missed),
-    // W5–W7 not held, W8–W15 no sessions at all.
-    expect(amina?.weeks).toEqual([
-      'attended',
-      'attended',
-      'attended',
-      'missed',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-      'no-session',
-    ]);
+    // Lecture 1 verified, Lecture 2 manual, Lecture 3 verified,
+    // Lecture 4 pending (missed). Draft/active/closed sessions are
+    // not held, so they have no cell at all.
+    expect(amina?.lectures).toEqual(['attended', 'attended', 'attended', 'missed']);
   });
 
-  it('a week with two sessions shows attended when the student was present in one of them', () => {
+  it('two lectures on the same date are separate cells', () => {
     const rows = computeEligibility(
       baseInput({
         sessions: [
-          makeSession('s1', 1, 'finalized'),
-          makeSession('s1b', 1, 'finalized'),
-          makeSession('s2', 2, 'finalized'),
+          makeSession('s1', '2026-01-05', 'finalized', '2026-01-05T08:00:00Z'),
+          makeSession('s1b', '2026-01-05', 'finalized', '2026-01-05T09:00:00Z'),
+          makeSession('s2', '2026-01-12', 'finalized'),
         ],
         records: [
           makeRecord('s1', 'FUD/001', 'verified'),
@@ -262,8 +253,31 @@ describe('computeEligibility — week map (W1–W15)', () => {
     const amina = rows.find((r) => r.regNumber === 'FUD/001');
     expect(amina?.attended).toBe(1);
     expect(amina?.held).toBe(3);
-    expect(amina?.weeks[0]).toBe('attended');
-    expect(amina?.weeks[1]).toBe('missed');
+    // Present in Lecture 1 only; Lectures 2 and 3 are missed —
+    // presence in one lecture never marks another attended.
+    expect(amina?.lectures).toEqual(['attended', 'missed', 'missed']);
+  });
+
+  it('a draft session before the first held lecture shifts the lecture numbers', () => {
+    const rows = computeEligibility(
+      baseInput({
+        sessions: [
+          makeSession('s0', '2025-12-29', 'draft'),
+          makeSession('s1', '2026-01-05', 'finalized'),
+          makeSession('s2', '2026-01-12', 'finalized'),
+        ],
+        records: [
+          makeRecord('s1', 'FUD/001', 'verified'),
+          makeRecord('s2', 'FUD/001', 'verified'),
+        ],
+      }),
+    );
+    const amina = rows.find((r) => r.regNumber === 'FUD/001');
+    // The draft is Lecture 1 by date order, so the two held
+    // lectures are Lectures 2 and 3 — but the view shows only held
+    // lectures, in order, so the cells are still attended/attended.
+    expect(amina?.lectures).toEqual(['attended', 'attended']);
+    expect(amina?.held).toBe(2);
   });
 });
 

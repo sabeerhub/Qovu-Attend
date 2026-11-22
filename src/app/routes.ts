@@ -7,6 +7,7 @@ export type NavKey =
   | 'history'
   | 'reports'
   | 'analytics'
+  | 'semesters'
   | 'profile';
 
 export const NAV_TITLES: Record<NavKey, string> = {
@@ -18,5 +19,6 @@ export const NAV_TITLES: Record<NavKey, string> = {
   history: 'Attendance History',
   reports: 'Reports & Exports',
   analytics: 'Analytics',
+  semesters: 'My Semesters',
   profile: 'Profile & Settings',
 };

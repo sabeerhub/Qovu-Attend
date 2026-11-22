@@ -31,11 +31,13 @@ interface DepartmentRow extends Department {
 
 /**
  * Reference data for the course-creation pickers: every department
- * and every semester (grouped under its academic session). Any
- * signed-in lecturer may read these tables since v0.4.0 — they are
- * reference data, not attendance data. Nothing here is invented:
- * when no departments or semesters exist yet, the lists are empty
- * and the form says so plainly.
+ * and every semester the lecturer can read (grouped under its
+ * academic session). Semesters are lecturer-owned (v0.17.0): the
+ * RLS read policy returns the caller's own semesters plus the ones
+ * their assignments reference — the seeded example semester stays
+ * readable so existing courses keep working. Nothing here is
+ * invented: when no departments or semesters exist yet, the lists
+ * are empty and the form says so plainly.
  */
 export function useCourseReferenceData(refreshKey = 0): ReferenceDataState {
   const [state, setState] = useState<ReferenceDataState>({ status: 'loading' });
@@ -56,7 +58,7 @@ export function useCourseReferenceData(refreshKey = 0): ReferenceDataState {
           supabase
             .from('semesters')
             .select(
-              'id, academic_session_id, name, start_date, end_date, created_at, ' +
+              'id, academic_session_id, lecturer_id, name, start_date, end_date, is_current, created_at, ' +
                 'academic_sessions(name)',
             )
             .order('name'),

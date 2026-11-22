@@ -71,7 +71,7 @@ export function CourseEligibility({
       try {
         const { data: sessionData, error: sessionError } = await supabase
           .from('attendance_sessions')
-          .select('id, week_number, status')
+          .select('id, lecture_date, created_at, status')
           .eq('course_id', course.id)
           .order('lecture_date', { ascending: true });
         if (sessionError) throw new Error(sessionError.message);
@@ -235,8 +235,8 @@ export function CourseEligibility({
                 {held === 1 ? '' : 's'} · bar {threshold}%
               </p>
               {/* Phones (v0.13.0): one card per student — name, big
-                  percentage, band, and the 15 week marks wrapping
-                  into two rows. Nothing scrolls sideways, nothing
+                  percentage, band, and the lecture marks wrapping
+                  into rows. Nothing scrolls sideways, nothing
                   clips. The table stays on desktop. */}
               <div className="flex flex-col gap-3 md:hidden">
                 {pageRows.map((row) => (
@@ -291,27 +291,23 @@ export function CourseEligibility({
                     </p>
                     <div
                       className="mt-3 flex flex-wrap gap-1"
-                      aria-label="Week by week attendance"
+                      aria-label="Lecture by lecture attendance"
                     >
-                      {row.weeks.map((week, i) => (
+                      {row.lectures.map((lecture, i) => (
                         <span
                           key={i}
                           title={
-                            week === 'attended'
-                              ? `Week ${i + 1}: attended`
-                              : week === 'missed'
-                                ? `Week ${i + 1}: missed`
-                                : `Week ${i + 1}: no session`
+                            lecture === 'attended'
+                              ? `Lecture ${i + 1}: attended`
+                              : `Lecture ${i + 1}: missed`
                           }
                           className={
-                            week === 'attended'
+                            lecture === 'attended'
                               ? 'inline-flex h-6 w-6 items-center justify-center rounded text-[13px] font-medium text-success'
-                              : week === 'missed'
-                                ? 'inline-flex h-6 w-6 items-center justify-center rounded text-[13px] font-medium text-danger'
-                                : 'inline-flex h-6 w-6 items-center justify-center rounded text-[13px] text-faint'
+                              : 'inline-flex h-6 w-6 items-center justify-center rounded text-[13px] font-medium text-danger'
                           }
                         >
-                          {week === 'attended' ? '✓' : week === 'missed' ? '✗' : '–'}
+                          {lecture === 'attended' ? '✓' : '✗'}
                         </span>
                       ))}
                     </div>
@@ -326,7 +322,7 @@ export function CourseEligibility({
                       <th className="py-2 pr-4">Attended</th>
                       <th className="py-2 pr-4">Percentage</th>
                       <th className="py-2 pr-4">Status</th>
-                      <th className="py-2">Weeks 1–15</th>
+                      <th className="py-2">Lectures</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -374,26 +370,22 @@ export function CourseEligibility({
                           )}
                         </td>
                         <td className="py-3">
-                          <span className="flex gap-1" aria-label="Week by week attendance">
-                            {row.weeks.map((week, i) => (
+                          <span className="flex gap-1" aria-label="Lecture by lecture attendance">
+                            {row.lectures.map((lecture, i) => (
                               <span
                                 key={i}
                                 title={
-                                  week === 'attended'
-                                    ? `Week ${i + 1}: attended`
-                                    : week === 'missed'
-                                      ? `Week ${i + 1}: missed`
-                                      : `Week ${i + 1}: no session`
+                                  lecture === 'attended'
+                                    ? `Lecture ${i + 1}: attended`
+                                    : `Lecture ${i + 1}: missed`
                                 }
                                 className={
-                                  week === 'attended'
+                                  lecture === 'attended'
                                     ? 'inline-flex h-5 w-5 items-center justify-center rounded text-[12px] font-medium text-success'
-                                    : week === 'missed'
-                                      ? 'inline-flex h-5 w-5 items-center justify-center rounded text-[12px] font-medium text-danger'
-                                      : 'inline-flex h-5 w-5 items-center justify-center rounded text-[12px] text-faint'
+                                    : 'inline-flex h-5 w-5 items-center justify-center rounded text-[12px] font-medium text-danger'
                                 }
                               >
-                                {week === 'attended' ? '✓' : week === 'missed' ? '✗' : '–'}
+                                {lecture === 'attended' ? '✓' : '✗'}
                               </span>
                             ))}
                           </span>
@@ -404,7 +396,7 @@ export function CourseEligibility({
                 </table>
               </div>
               <p className="text-[13px] text-muted">
-                Weeks: ✓ attended · ✗ missed · – no session that week.
+                Lectures: ✓ attended · ✗ missed. One mark per finished lecture, in order.
               </p>
               {pageCount > 1 ? (
                 <div className="flex items-center justify-between gap-2">

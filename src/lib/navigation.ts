@@ -3,7 +3,7 @@
  *
  * Mobile uses an iOS-style bottom tab bar with four tabs and a
  * "More" tab that opens a bottom sheet with the remaining sections.
- * Every one of the 9 nav sections appears exactly once across the
+ * Every one of the 10 nav sections appears exactly once across the
  * tab bar and the sheet — nothing is hidden, nothing is duplicated.
  */
 import type { NavKey } from '@/app/routes';
@@ -28,6 +28,7 @@ export const TAB_BAR_ITEMS: Array<{ key: TabBarKey; label: string }> = [
 export const MORE_SHEET_ITEMS: MobileNavItem[] = [
   { key: 'departments', label: 'My Departments' },
   { key: 'plan', label: 'My Lecture Plan' },
+  { key: 'semesters', label: 'My Semesters' },
   { key: 'reports', label: 'Reports & Exports' },
   { key: 'analytics', label: 'Analytics' },
   { key: 'profile', label: 'Profile & Settings' },

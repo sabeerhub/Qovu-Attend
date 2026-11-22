@@ -3,9 +3,9 @@
  * lecturer's courses, the Nigerian-universities way.
  *
  * Course first, names second: each course is one summary row
- * (sessions finished, weeks covered, average turnout, how many
+ * (sessions finished, lectures held, average turnout, how many
  * students are safe / close / below the bar). The detail — the
- * week-by-week grid, the at-risk list, the sessions to review —
+ * per-lecture turnout, the at-risk list, the sessions to review —
  * opens underneath a course.
  *
  * The at-risk list is the department list: students below the
@@ -116,33 +116,41 @@ function CourseDetail({
 
   return (
     <div className="flex flex-col gap-6 border-t border-line pt-4">
-      {/* Week by week — which weeks had a session, and how many
-          students came. A week with no finished session shows a
-          dash: a strike-disrupted semester stays visible. */}
+      {/* Lecture by lecture — how many students came to each
+          finished lecture. A strike-disrupted semester stays
+          visible: only lectures that were actually held appear. */}
       <section className="flex flex-col gap-2">
-        <h4 className="text-[15px] font-semibold text-ink">Week by week</h4>
-        <div className="flex flex-wrap gap-1.5">
-          {analytics.weekly.map((week) => (
-            <div
-              key={week.week}
-              className="flex w-[52px] flex-col items-center rounded-lg border border-line px-1 py-2"
-            >
-              <span className="text-[11px] font-medium text-muted">W{week.week}</span>
-              <span className="text-[15px] font-semibold text-ink">
-                {week.heldSessions === 0 ? '—' : week.presentStudents}
-              </span>
-              <span className="text-[11px] text-faint">
-                {week.heldSessions === 0
-                  ? 'no session'
-                  : `${week.heldSessions} held`}
-              </span>
+        <h4 className="text-[15px] font-semibold text-ink">Lecture by lecture</h4>
+        {analytics.lectureTurnout.length === 0 ? (
+          <p className="text-[13px] text-muted">
+            No finished lectures yet — turnout appears after the first session is finalized.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              {analytics.lectureTurnout.map((lecture) => (
+                <div
+                  key={lecture.lecture}
+                  className="flex w-[64px] flex-col items-center rounded-lg border border-line px-1 py-2"
+                  title={`${lecture.title} · ${lecture.lectureDate}`}
+                >
+                  <span className="text-[11px] font-medium text-muted">
+                    Lecture {lecture.lecture}
+                  </span>
+                  <span className="text-[15px] font-semibold text-ink">
+                    {lecture.presentStudents}
+                  </span>
+                  <span className="text-[11px] text-faint">
+                    of {lecture.totalSubmissions} submitted
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <p className="text-[13px] text-muted">
-          Students present in each week, counting only finished sessions. A dash means no
-          finished session that week.
-        </p>
+            <p className="text-[13px] text-muted">
+              Students present in each finished lecture, in lecture order.
+            </p>
+          </>
+        )}
       </section>
 
       {/* The at-risk list — the department list. */}
@@ -232,7 +240,7 @@ function CourseDetail({
                 className="flex flex-col gap-1 border-b border-line py-3 last:border-b-0"
               >
                 <p className="text-[17px] text-ink">
-                  {review.title} · Week {review.weekNumber}
+                  {review.title} · Lecture {review.lectureNumber}
                 </p>
                 <p className="text-[13px] text-muted">
                   {formatDate(review.lectureDate)} · {review.totalRecords} submission
@@ -290,7 +298,7 @@ export function AnalyticsScreen() {
         }
         const { data: sessionData, error: sessionError } = await supabase
           .from('attendance_sessions')
-          .select('id, course_id, title, lecture_date, week_number, status, headcount')
+          .select('id, course_id, title, lecture_date, created_at, status, headcount')
           .in('course_id', courseIds)
           .order('lecture_date', { ascending: true });
         if (sessionError) throw new Error(sessionError.message);
@@ -425,7 +433,8 @@ export function AnalyticsScreen() {
                       <>
                         <p className="text-[15px] text-ink">
                           {analytics.heldSessions} of {analytics.totalSessions} sessions
-                          finished · {analytics.weeksCovered} of 15 weeks had a session
+                          finished · {analytics.lecturesHeld} lecture
+                          {analytics.lecturesHeld === 1 ? '' : 's'} held
                           {analytics.averageTurnout !== null
                             ? ` · Average turnout ${analytics.averageTurnout.toFixed(1)}%`
                             : ''}

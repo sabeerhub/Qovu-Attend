@@ -2,14 +2,16 @@
  * Session creation validation (pure, tested).
  *
  * Runs client-side before any network call. The database CHECK
- * (week 1–15, headcount >= 0) and RLS (assignment + lecturer_id)
- * are the server-side backstop; this is the field-level UX layer.
+ * (headcount >= 0) and RLS (assignment + lecturer_id) are the
+ * server-side backstop; this is the field-level UX layer.
  * Lecturer id, timestamp and status='draft' are set by the system
  * and are never part of this payload.
+ *
+ * A session has a date and a start time. Its lecture number
+ * (Lecture 1, Lecture 2, ...) is derived from the course's
+ * sessions in date order (see ./lectures) — there is no week field
+ * any more (v0.17.0: weeks are gone from Qovu entirely).
  */
-import { isValidWeekNumber } from './attendance';
-import { weekForDate, type SemesterDates } from './calendar';
-
 export const QR_EXPIRY_OPTIONS = [60, 300, 600, 900] as const;
 export type QrExpirySeconds = (typeof QR_EXPIRY_OPTIONS)[number];
 
@@ -20,7 +22,6 @@ export interface SessionFormInput {
   lectureDate: string;
   /** Lecture start time, 24-hour HH:MM, set by the lecturer. */
   startTime: string;
-  weekNumber: number;
   headcount: number | null;
   qrExpiresInSeconds: number;
   lectureRoomId: string | null;
@@ -32,7 +33,6 @@ export interface SessionFormErrors {
   title?: string;
   lectureDate?: string;
   startTime?: string;
-  weekNumber?: string;
   headcount?: string;
   qrExpiresInSeconds?: string;
 }
@@ -59,30 +59,13 @@ export function isValidStartTime(value: string): boolean {
 }
 
 /**
- * Week auto-suggest for the session form. When the picked lecture
- * date falls inside the course semester, the week it falls in is
- * suggested (the form sets the week select to it, still editable);
- * when the date is outside the semester — or there is no semester
- * or date yet — there is no suggestion and the lecturer's chosen
- * week stands. Never a rejection.
- */
-export function suggestedWeekForLectureDate(
-  semester: SemesterDates | null,
-  lectureDate: string,
-): number | null {
-  if (!semester || !lectureDate) return null;
-  return weekForDate(semester, lectureDate);
-}
-
-/**
  * Validate a session form.
  *
- * The lecturer sets the lecture date, start time and week freely
- * (product-owner decision 2026-11-16, overriding spec §6): a date
- * outside the semester dates is allowed, and the chosen week need
- * not match the week the date falls in. The semester is therefore
- * not consulted here at all — only that a date and a start time
- * were supplied and are well-formed, plus the standing field rules.
+ * The lecturer sets the lecture date and start time freely
+ * (product-owner decision 2026-11-16, overriding spec §6): any
+ * date is allowed. The lecture number is derived afterwards from
+ * the course's sessions in date order — it is never typed in and
+ * never validated here.
  */
 export function validateSessionForm(input: SessionFormInput): SessionFormErrors {
   const errors: SessionFormErrors = {};
@@ -107,10 +90,6 @@ export function validateSessionForm(input: SessionFormInput): SessionFormErrors 
     errors.startTime = 'Choose a lecture start time.';
   } else if (!isValidStartTime(input.startTime)) {
     errors.startTime = 'Lecture start time must be a valid 24-hour time (HH:MM).';
-  }
-
-  if (!isValidWeekNumber(input.weekNumber)) {
-    errors.weekNumber = 'Week number must be between 1 and 15.';
   }
 
   if (input.headcount !== null) {

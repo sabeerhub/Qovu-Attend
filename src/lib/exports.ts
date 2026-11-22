@@ -11,11 +11,13 @@
  *
  * CSV columns follow the contract in docs/API_CONTRACTS.md, in
  * order: registration number, student name, department, course
- * code, academic session, semester, week, attendance title,
+ * code, academic session, semester, lecture, attendance title,
  * lecture date, attendance status, verification method, submission
  * timestamp, manual attendance reason. Values are escaped per
  * RFC 4180 and formula injection is neutralized (see ./csv), and
  * the file starts with a UTF-8 BOM so Excel opens it as UTF-8.
+ * The lecture number is derived from the course's sessions in
+ * date order (see ./lectures) — never stored, never typed in.
  *
  * The PDF is not a file: it is a print view (see
  * features/reports/PrintReport) rendered with A4 `@page` CSS and
@@ -31,6 +33,7 @@ import { toCsvWithBom } from './csv';
 import { computeEligibility, isPresentStatus, type EligibilityRow } from './eligibility';
 import { atRiskRows } from './analytics';
 import { isFinalized } from './attendance';
+import { lectureNumbers } from './lectures';
 import { summarizeRecords, type RecordSummary } from './submission';
 import type {
   AttendanceRecordStatus,
@@ -68,9 +71,15 @@ export interface ExportSession {
   id: string;
   title: string;
   lecture_date: string;
-  week_number: number;
+  created_at: string;
   status: SessionStatus;
   headcount: number | null;
+}
+
+/** A session with its derived lecture number, for CSV rows. */
+export interface NumberedExportSession
+  extends Pick<ExportSession, 'title' | 'lecture_date'> {
+  lecture_number: number;
 }
 
 /** CSV column headers, in the contract order. */
@@ -81,7 +90,7 @@ export const EXPORT_CSV_HEADERS = [
   'Course code',
   'Academic session',
   'Semester',
-  'Week',
+  'Lecture',
   'Attendance title',
   'Lecture date',
   'Attendance status',
@@ -124,7 +133,7 @@ export function formatPercentage(percentage: number | null): string {
 /** One CSV row for a record in a session, in the contract order. */
 export function recordToCsvRow(
   context: ExportContext,
-  session: Pick<ExportSession, 'title' | 'lecture_date' | 'week_number'>,
+  session: NumberedExportSession,
   record: ExportRecord,
 ): Array<string | number | null | undefined> {
   return [
@@ -134,7 +143,7 @@ export function recordToCsvRow(
     context.courseCode,
     context.academicSessionName,
     context.semesterName,
-    session.week_number,
+    session.lecture_number,
     session.title,
     session.lecture_date,
     statusLabel(record.status),
@@ -147,11 +156,13 @@ export function recordToCsvRow(
 /**
  * One session's attendance as CSV. Rows are in submission order
  * (the order the monitor shows). A session with no records still
- * downloads — headers only, never an error.
+ * downloads — headers only, never an error. The caller passes the
+ * session's lecture number (derived from the course's sessions in
+ * date order).
  */
 export function sessionRecordsToCsv(
   context: ExportContext,
-  session: Pick<ExportSession, 'title' | 'lecture_date' | 'week_number'>,
+  session: Pick<ExportSession, 'title' | 'lecture_date'> & { lecture_number: number },
   records: ExportRecord[],
 ): string {
   const rows = [...records]
@@ -162,17 +173,18 @@ export function sessionRecordsToCsv(
 
 /**
  * A whole course as CSV — session-level detail, one row per record
- * per session, sessions in date order. The PDF is the printable
- * summary; this file keeps the detail.
+ * per session, sessions in lecture order. The PDF is the printable
+ * summary; this file keeps the detail. Lecture numbers come from
+ * the sessions in date order (see ./lectures).
  */
 export function courseRecordsToCsv(
   context: ExportContext,
   sessions: ExportSession[],
   records: Array<ExportRecord & { session_id: string }>,
 ): string {
+  const numbers = lectureNumbers(sessions);
   const orderedSessions = [...sessions].sort(
-    (a, b) =>
-      a.lecture_date.localeCompare(b.lecture_date) || a.week_number - b.week_number,
+    (a, b) => (numbers.get(a.id) ?? 0) - (numbers.get(b.id) ?? 0),
   );
   const sessionById = new Map(orderedSessions.map((s) => [s.id, s]));
   const recordsBySession = new Map<string, ExportRecord[]>();
@@ -187,11 +199,16 @@ export function courseRecordsToCsv(
   }
   const rows: Array<Array<string | number | null | undefined>> = [];
   for (const session of orderedSessions) {
+    const numbered: NumberedExportSession = {
+      title: session.title,
+      lecture_date: session.lecture_date,
+      lecture_number: numbers.get(session.id) ?? 0,
+    };
     const sessionRecords = [...(recordsBySession.get(session.id) ?? [])].sort((a, b) =>
       a.submitted_at.localeCompare(b.submitted_at),
     );
     for (const record of sessionRecords) {
-      rows.push(recordToCsvRow(context, session, record));
+      rows.push(recordToCsvRow(context, numbered, record));
     }
   }
   return toCsvWithBom([...EXPORT_CSV_HEADERS], rows);
@@ -212,10 +229,10 @@ export function todayIso(date: Date = new Date()): string {
 
 export function sessionCsvFilename(
   courseCode: string,
-  session: Pick<ExportSession, 'week_number' | 'lecture_date'>,
+  session: Pick<ExportSession, 'lecture_date'> & { lecture_number: number },
   date: Date = new Date(),
 ): string {
-  return `qovu-${slugify(courseCode)}-week-${session.week_number}-${session.lecture_date}-attendance-${todayIso(date)}.csv`;
+  return `qovu-${slugify(courseCode)}-lecture-${session.lecture_number}-${session.lecture_date}-attendance-${todayIso(date)}.csv`;
 }
 
 export function courseCsvFilename(courseCode: string, date: Date = new Date()): string {
@@ -246,7 +263,7 @@ export interface SessionReportData {
     title: string;
     lecture_date: string;
     start_time: string | null;
-    week_number: number;
+    lecture_number: number;
     status: SessionStatus;
     headcount: number | null;
   };
@@ -256,11 +273,16 @@ export interface SessionReportData {
   rows: ExportRecord[];
 }
 
-/** Build one session's report data (pure). */
+/**
+ * Build one session's report data (pure). The caller passes the
+ * session's lecture number (derived from the course's sessions in
+ * date order — see ./lectures).
+ */
 export function buildSessionReport(
   context: SessionExportContext,
   session: AttendanceSession,
   records: ExportRecord[],
+  lectureNumber: number,
   generatedAt: Date = new Date(),
 ): SessionReportData {
   const ordered = [...records].sort((a, b) => a.submitted_at.localeCompare(b.submitted_at));
@@ -272,7 +294,7 @@ export function buildSessionReport(
       title: session.title,
       lecture_date: session.lecture_date,
       start_time: session.start_time,
-      week_number: session.week_number,
+      lecture_number: lectureNumber,
       status: session.status,
       headcount: session.headcount,
     },
@@ -301,7 +323,7 @@ export interface CourseReportData {
     id: string;
     title: string;
     lecture_date: string;
-    week_number: number;
+    lecture_number: number;
     status: SessionStatus;
     headcount: number | null;
     present: number;
@@ -330,9 +352,9 @@ export function buildCourseReport(
   students: Array<{ reg_number: string; student_name: string | null }>,
   generatedAt: Date = new Date(),
 ): CourseReportData {
+  const numbers = lectureNumbers(sessions);
   const orderedSessions = [...sessions].sort(
-    (a, b) =>
-      a.lecture_date.localeCompare(b.lecture_date) || a.week_number - b.week_number,
+    (a, b) => (numbers.get(a.id) ?? 0) - (numbers.get(b.id) ?? 0),
   );
   const presentBySession = new Map<string, number>();
   for (const record of records) {
@@ -340,7 +362,12 @@ export function buildCourseReport(
     presentBySession.set(record.session_id, (presentBySession.get(record.session_id) ?? 0) + 1);
   }
   const rows = computeEligibility({
-    sessions: sessions.map((s) => ({ id: s.id, week_number: s.week_number, status: s.status })),
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      lecture_date: s.lecture_date,
+      created_at: s.created_at,
+      status: s.status,
+    })),
     records: records.map((r) => ({
       session_id: r.session_id,
       registration_number: r.registration_number,
@@ -359,7 +386,7 @@ export function buildCourseReport(
       id: s.id,
       title: s.title,
       lecture_date: s.lecture_date,
-      week_number: s.week_number,
+      lecture_number: numbers.get(s.id) ?? 0,
       status: s.status,
       headcount: s.headcount,
       present: presentBySession.get(s.id) ?? 0,

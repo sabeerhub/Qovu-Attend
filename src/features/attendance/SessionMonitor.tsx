@@ -11,6 +11,7 @@ import {
   validateManualAttendance,
 } from '@/lib/submission';
 import { attemptReasonText } from '@/lib/attempts';
+import { lectureNumberFor } from '@/lib/lectures';
 import { correctRecord, manualAdd, reviewFace, transitionSession } from '@/lib/edgeFunctions';
 import { BulkMarkAll } from './BulkMarkAll';
 import { QrDisplay } from './QrDisplay';
@@ -273,6 +274,35 @@ export function SessionMonitor({
     void loadRecords();
   }, [loadRecords]);
 
+  // The lecture number (Lecture 1, Lecture 2, ...) is derived from
+  // the course's sessions in date order (see ./lectures). This
+  // monitor receives a single session, so it loads the course's
+  // sessions once — a small extra query — and derives the number.
+  const [lectureNumber, setLectureNumber] = useState<number | null>(null);
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from('attendance_sessions')
+        .select('id, course_id, lecture_date, created_at')
+        .eq('course_id', session.course_id)
+        .order('lecture_date', { ascending: true });
+      if (!cancelled && !error) {
+        const rows = (data ?? []) as Array<{
+          id: string;
+          course_id: string;
+          lecture_date: string;
+          created_at: string;
+        }>;
+        setLectureNumber(lectureNumberFor(session, rows));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
   const loadAttempts = useCallback(async () => {
     if (!supabase) return;
     setAttemptsState({ status: 'loading' });
@@ -501,7 +531,9 @@ export function SessionMonitor({
           </Button>
           <h2 className="mt-1 text-[17px] font-semibold text-ink">{session.title}</h2>
           <p className="text-[13px] text-muted">
-            {courseCode ?? '—'} · Week {session.week_number} · {session.lecture_date}
+            {courseCode ?? '—'}
+            {lectureNumber !== null ? ` · Lecture ${lectureNumber}` : ''} ·{' '}
+            {session.lecture_date}
           </p>
         </div>
         <StatusBadge status={session.status} />
@@ -916,6 +948,7 @@ export function SessionMonitor({
         <h3 className="mb-4 text-[17px] font-semibold text-ink">Export</h3>
         <SessionExport
           session={session}
+          lectureNumber={lectureNumber}
           records={recordsState.status === 'ready' ? recordsState.records : null}
         />
       </section>
