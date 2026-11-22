@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from './card';
+import { Card, CardContent, CardHeader } from './card';
 import { cn } from '@/lib/utils';
 
 /**
@@ -22,56 +22,65 @@ function LoadingLabel({ label }: { label: string }) {
   );
 }
 
-/** Mirrors the Overview layout (v0.13.1): filter, one grouped
- *  stat card with a 2x2 grid of big numbers, then the activity
- *  card and the attention card. */
+/** Mirrors the Overview layout (v0.18.0): Next lectures first,
+ *  then the filter, a quiet stats row, the recent sessions list
+ *  and the courses-with-no-sessions list. No cards except none —
+ *  the new dashboard is plain lists under headings. */
 export function OverviewSkeleton() {
   return (
     <div className="flex flex-col gap-8" aria-label="Loading overview">
       <LoadingLabel label="Loading overview…" />
-      <Block className="h-11 w-64" />
-      <Card>
-        <div className="grid grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex flex-col gap-2 px-5 py-5">
-              <Block className="h-9 w-14" />
-              <Block className="h-3.5 w-24" />
+      <section>
+        <Block className="mb-3 h-5 w-32" />
+        <div className="flex flex-col">
+          {[0, 1].map((row) => (
+            <div
+              key={row}
+              className="flex flex-col gap-3 border-b border-line py-4 first:pt-1 last:border-b-0 sm:flex-row sm:items-start sm:justify-between"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <Block className="h-4 w-3/4" />
+                <Block className="h-3 w-1/2" />
+              </div>
+              <Block className="h-11 w-full sm:w-32" />
             </div>
           ))}
         </div>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent activity</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {[0, 1].map((section) => (
-            <div key={section}>
-              <Block className="mb-2 h-3.5 w-28" />
-              <div className="flex flex-col gap-2">
-                {[0, 1, 2].map((row) => (
-                  <div key={row} className="flex items-center justify-between gap-4 py-2">
-                    <div className="flex min-w-0 flex-1 flex-col gap-2">
-                      <Block className="h-4 w-3/4" />
-                      <Block className="h-3 w-1/2" />
-                    </div>
-                    <Block className="h-5 w-16" />
-                  </div>
-                ))}
+      </section>
+      <div className="flex flex-col gap-6">
+        <Block className="h-11 w-64" />
+        <div className="border-t border-line pt-5">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex flex-col gap-2">
+                <Block className="h-6 w-14" />
+                <Block className="h-3.5 w-24" />
               </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Courses with no sessions this semester</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2">
+            ))}
+          </div>
+        </div>
+        <section>
+          <Block className="mb-2 h-4 w-32" />
+          <div className="flex flex-col">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <Block className="h-4 w-3/4" />
+                  <Block className="h-3 w-1/2" />
+                </div>
+                <Block className="h-5 w-16" />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section>
+        <Block className="mb-3 h-5 w-56" />
+        <div className="flex flex-col gap-2">
           <Block className="h-4 w-2/3" />
           <Block className="h-3 w-1/2" />
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

@@ -14,7 +14,11 @@ describe('dashboard skeletons (v0.7.0)', () => {
     const html = renderToString(createElement(OverviewSkeleton));
     expect(html).toContain('skeleton');
     expect(html).toContain('Loading overview');
-    expect(html).toContain('Recent activity');
+    // v0.18.0: the dashboard is Next lectures first, then the
+    // filter, quiet stats and recent sessions — no "Recent
+    // activity" card and no recent records anywhere.
+    expect(html).not.toContain('Recent activity');
+    expect(html).not.toContain('Recent records');
   });
 
   it('renders skeleton blocks in the shape of the course list', () => {

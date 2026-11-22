@@ -62,7 +62,8 @@ Rules from the constitution:
 1. Lecturer signs in with Supabase Auth (email/password).
 2. App loads `lecturer_profiles` + `lecturer_assignments` for that user.
 3. Overview queries counts from `attendance_sessions` /
-   `attendance_records`, scoped by assignment — never hardcoded.
+   `attendance_records`, scoped by assignment — never hardcoded —
+   and the lecturer's own `lecture_plans` for Next lectures.
 4. Session creation (Draft) inserts into `attendance_sessions` with the
    lecturer id taken from the authenticated session, not from the form.
 
@@ -90,9 +91,11 @@ Rules from the constitution:
   Phase 1, before the Phase 2/3 features that depend on it. This is
   deliberate — finalized history and audit are foundational, not
   add-ons. Cost: a larger initial migration.
-- **No timetable integration in Phase 1:** upcoming lectures on the
-  Overview are shown only if timetable integration is enabled; in
-  Phase 1 that section renders an empty state.
+- **Timetable integration is My Lecture Plan (v0.18.0):** the
+  Overview's "Next lectures" section reads the lecturer's own
+  plan rows (today first, then the next few days) — in Phase 1
+  that section rendered an empty state because no timetable
+  existed yet.
 - **No custom server:** Edge Functions are the only server-side code.
   Anything that must not be spoofable (attendance status, expiry,
   assignment checks) must live there or in RLS, never in the client.

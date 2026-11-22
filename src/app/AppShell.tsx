@@ -180,7 +180,15 @@ export function AppShell() {
           </Button>
         </header>
         <main className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:py-8 md:pb-8">
-          {current === 'overview' ? <Overview /> : null}
+          {current === 'overview' ? (
+            <Overview
+              onOpenSession={(session) => {
+                setPendingSession(session);
+                setCurrent('sessions');
+              }}
+              onOpenPlan={() => setCurrent('plan')}
+            />
+          ) : null}
           {current === 'departments' ? <DepartmentList /> : null}
           {current === 'courses' ? <CourseList /> : null}
           {current === 'plan' ? (

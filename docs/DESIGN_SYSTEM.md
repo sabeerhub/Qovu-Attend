@@ -49,8 +49,10 @@ word (`Active`, `Finalized`), not with a loud colored chip.
 - Section title: 17px, weight 600.
 - Body: 15px, weight 400, line height 1.5 — 17px on phones (v0.13.0, iOS type scale).
 - Secondary / caption: 13px, `#6e6e73`.
-- Numbers in summaries: 34px, weight 600 — plain, no colored
-  backgrounds behind them (Overview stat card, v0.13.1).
+- Numbers in summaries: 24px, weight 600 — plain, no colored
+  backgrounds behind them. (Was 34px in the Overview stat card,
+  v0.13.1; quieter since the v0.18.0 dashboard rebuild — the
+  numbers support the top section, they are not the star.)
 
 ## Spacing
 

@@ -9,7 +9,8 @@ import {
   distinctCourseIds,
 } from '@/lib/assignments';
 import { lectureNumbers } from '@/lib/lectures';
-import type { AttendanceRecordStatus, SessionStatus } from '@/types/database';
+import type { LecturePlanRow } from '@/lib/lecturePlan';
+import type { SessionStatus } from '@/types/database';
 
 export interface OverviewStats {
   departments: number;
@@ -26,14 +27,6 @@ export interface RecentSession {
   lecture_number: number;
   status: SessionStatus;
   courseCode: string | null;
-}
-
-export interface RecentRecord {
-  id: string;
-  registration_number: string;
-  status: AttendanceRecordStatus;
-  submitted_at: string;
-  sessionTitle: string | null;
 }
 
 export interface AttentionCourse {
@@ -54,8 +47,15 @@ export type OverviewState =
       stats: OverviewStats;
       departments: AssignedDepartment[];
       recentSessions: RecentSession[];
-      recentRecords: RecentRecord[];
       attentionCourses: AttentionCourse[];
+      /** The lecturer's own plan rows (My Lecture Plan), unfiltered:
+          "Next lectures" is about what is coming up, not one
+          department. Ordered by weekday, then start time. */
+      nextPlans: LecturePlanRow[];
+      /** All assigned courses (for "Start session" from a plan row). */
+      courses: AssignedCourse[];
+      /** The lecturer profile id (for "Start session"). */
+      profileId: string;
     };
 
 interface SessionRow {
@@ -69,21 +69,36 @@ interface SessionRow {
   courses: { code: string } | null;
 }
 
-interface RecordRow {
+interface PlanCourseJoin {
   id: string;
-  registration_number: string;
-  status: AttendanceRecordStatus;
-  submitted_at: string;
-  attendance_sessions: { title: string } | null;
+  code: string;
+  title: string;
+  level: number;
+  departments: { name: string } | null;
+}
+
+interface PlanRowRaw {
+  id: string;
+  lecturer_id: string;
+  course_id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string | null;
+  room: string | null;
+  created_at: string;
+  updated_at: string;
+  courses: PlanCourseJoin | null;
 }
 
 /**
  * Overview data, calculated from actual database records — never
  * hardcoded. Department and course counts are DISTINCT counts over
  * the lecturer's assignments (a null course_id is a department-level
- * assignment, not a course). When `departmentId` is set, sessions,
- * records, recent activity and attention courses are re-queried
- * filtered to that department's assigned courses.
+ * assignment, not a course). When `departmentId` is set, statistics,
+ * recent sessions and attention courses are re-queried filtered to
+ * that department's assigned courses. The plan rows ("Next lectures")
+ * are NOT filtered — the top of the dashboard is about what is
+ * coming up for the lecturer, not one department.
  */
 export function useOverviewStats(departmentId: string | null): OverviewState {
   const assignmentsState = useAssignments();
@@ -138,26 +153,49 @@ export function useOverviewStats(departmentId: string | null): OverviewState {
         const sessions = (sessionRes.data ?? []) as SessionRow[];
         const sessionIds = sessions.map((s) => s.id);
 
-        const [recordCountRes, recentRecordRes] = await Promise.all([
+        const [recordCountRes, planRes] = await Promise.all([
           sessionIds.length > 0
             ? supabase
                 .from('attendance_records')
                 .select('id', { count: 'exact', head: true })
                 .in('session_id', sessionIds)
             : Promise.resolve({ count: 0, error: null }),
-          sessionIds.length > 0
-            ? supabase
-                .from('attendance_records')
-                .select('id, registration_number, status, submitted_at, attendance_sessions(title)')
-                .in('session_id', sessionIds)
-                .order('submitted_at', { ascending: false })
-                .limit(5)
-            : Promise.resolve({ data: [] as RecordRow[], error: null }),
+          // The lecturer's own plan rows (RLS) — for "Next lectures".
+          // The department filter does not apply here: the top of
+          // the dashboard is about what is coming up, not one
+          // department. Recent records are NOT loaded any more
+          // (v0.18.0): records live inside the session monitor,
+          // not on the dashboard.
+          supabase
+            .from('lecture_plans')
+            .select(
+              'id, lecturer_id, course_id, day_of_week, start_time, end_time, room, created_at, updated_at, ' +
+                'courses(id, code, title, level, departments(name))',
+            )
+            .order('day_of_week')
+            .order('start_time'),
         ]);
         if (recordCountRes.error) throw new Error(recordCountRes.error.message);
-        if (recentRecordRes.error) throw new Error(recentRecordRes.error.message);
+        if (planRes.error) throw new Error(planRes.error.message);
 
         if (cancelled) return;
+        const nextPlans: LecturePlanRow[] = ((planRes.data ?? []) as unknown as PlanRowRaw[]).map(
+          (row) => {
+            const { courses: joined, ...rest } = row;
+            return {
+              ...rest,
+              course: joined
+                ? {
+                    id: joined.id,
+                    code: joined.code,
+                    title: joined.title,
+                    level: joined.level,
+                    departmentName: joined.departments?.name ?? 'Unknown department',
+                  }
+                : null,
+            };
+          },
+        );
         // Lecture numbers come from the full loaded set (this
         // hook loads every session for the visible courses), in
         // date order per course — see ./lectures.
@@ -189,14 +227,10 @@ export function useOverviewStats(departmentId: string | null): OverviewState {
             status: s.status,
             courseCode: s.courses?.code ?? null,
           })),
-          recentRecords: ((recentRecordRes.data ?? []) as RecordRow[]).map((r) => ({
-            id: r.id,
-            registration_number: r.registration_number,
-            status: r.status,
-            submitted_at: r.submitted_at,
-            sessionTitle: r.attendance_sessions?.title ?? null,
-          })),
           attentionCourses: attention,
+          nextPlans,
+          courses,
+          profileId: assignmentsState.data.profile.id,
         });
       } catch (err: unknown) {
         if (!cancelled) {

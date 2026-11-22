@@ -40,13 +40,23 @@ Responsive, mobile-first; desktop and tablet optimized.
 
 ## Functional requirements
 
-### Overview
+### Overview (rebuilt v0.18.0 — one hierarchy, owner request)
 
-- Summary statistics: assigned departments, assigned courses, attendance
-  sessions, attendance records, upcoming/scheduled lectures (only if
-  timetable integration is enabled), recent attendance activity, courses
-  requiring attention.
-- Department filter: statistics filtered to a selected department.
+- Next lectures first: the lecturer's own weekly timetable (My
+  Lecture Plan), today first then the next few days, each with a
+  "Start session" action that creates a Draft and opens it in the
+  session workspace. No plan rows: one quiet line pointing to My
+  Lecture Plan — never an apology card.
+- Summary statistics, quieter: assigned departments, assigned
+  courses, attendance sessions, attendance records — 24px numbers
+  in a plain row, supporting the top section, not the star.
+- Department filter: sits directly above the content it filters
+  (stats, recent sessions, courses with no sessions). It does not
+  filter Next lectures.
+- Recent sessions only, with lecture number, date and status.
+  Recent records are not shown here — they live inside the
+  session monitor.
+- Courses with no sessions this semester, as a quiet list.
 - Statistics must be calculated from actual database records, never
   hardcoded values.
 

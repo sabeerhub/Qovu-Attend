@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.15.0-0071e3" alt="Version 0.15.0">
+  <img src="https://img.shields.io/badge/version-0.18.0-0071e3" alt="Version 0.18.0">
   <img src="https://img.shields.io/badge/React-18-111111" alt="React 18">
   <img src="https://img.shields.io/badge/TypeScript-strict-111111" alt="TypeScript strict">
   <img src="https://img.shields.io/badge/Supabase-Postgres-111111" alt="Supabase Postgres">
