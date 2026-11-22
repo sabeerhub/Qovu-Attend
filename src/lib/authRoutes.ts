@@ -23,6 +23,32 @@ export const AUTH_VIEW_PATHS: Record<AuthView, string> = {
   terms: '/terms',
 };
 
+/**
+ * Paths that belong to the signed-in lecturer portal but are
+ * reachable by URL (v0.19.0). The app has no other URL-routed
+ * protected pages — the dashboard and the rest of the portal are
+ * state-based, so a signed-out visitor only ever lands on one of
+ * these by typing or bookmarking it. A typo'd unknown path is NOT
+ * protected: it still shows the landing page, as before.
+ */
+export const PROTECTED_PATHS: readonly string[] = ['/dashboard'];
+
+/** True when a signed-out visitor on this path should be asked to sign in. */
+export function isProtectedPath(pathname: string): boolean {
+  const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  return (PROTECTED_PATHS as readonly string[]).includes(clean);
+}
+
+/**
+ * Which auth view a path opens with (v0.19.0). A protected path
+ * opens the sign-in screen instead of silently showing the
+ * landing page; everything else follows getAuthView.
+ */
+export function initialAuthView(pathname: string): AuthView {
+  if (isProtectedPath(pathname)) return 'signin';
+  return getAuthView(pathname);
+}
+
 /** Which auth view a path is. Anything unknown is the landing page. */
 export function getAuthView(pathname: string): AuthView {
   if (pathname === '/signup') return 'signup';

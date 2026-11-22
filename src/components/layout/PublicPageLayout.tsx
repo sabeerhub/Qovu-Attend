@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PublicTopBar } from '@/components/layout/PublicTopBar';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 
 export interface PublicPageNav {
   onHome: () => void;
@@ -29,7 +30,12 @@ export function PublicPageLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-surface">
-      <PublicTopBar onHome={nav.onHome} onSignIn={nav.onSignIn} onSignUp={nav.onSignUp} />
+      <PublicTopBar
+        onHome={nav.onHome}
+        onSignIn={nav.onSignIn}
+        onSignUp={nav.onSignUp}
+        onContact={nav.onContact}
+      />
 
       <main className="mx-auto w-full max-w-[680px] flex-1 px-4 py-12 md:px-6 md:py-16">
         <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{title}</h1>
@@ -37,22 +43,11 @@ export function PublicPageLayout({
         <div className="mt-8">{children}</div>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-3 px-4 py-8 md:flex-row md:items-center md:justify-between md:px-6">
-          <p className="text-[13px] text-muted">Qovu — Attendance, verified.</p>
-          <nav className="flex flex-wrap gap-6 text-[13px]" aria-label="Footer">
-            <button type="button" className="text-muted hover:text-ink" onClick={nav.onContact}>
-              Contact us
-            </button>
-            <button type="button" className="text-muted hover:text-ink" onClick={nav.onPrivacy}>
-              Privacy Policy
-            </button>
-            <button type="button" className="text-muted hover:text-ink" onClick={nav.onTerms}>
-              Terms &amp; Conditions
-            </button>
-          </nav>
-        </div>
-      </footer>
+      <PublicFooter
+        onContact={nav.onContact}
+        onPrivacy={nav.onPrivacy}
+        onTerms={nav.onTerms}
+      />
     </div>
   );
 }
