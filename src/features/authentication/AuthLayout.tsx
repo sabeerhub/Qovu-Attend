@@ -13,7 +13,8 @@ import { QovuBrand } from '@/components/brand/QovuBrand';
  * hear before signing up — and the form on the other, in a
  * white card with generous padding. One shell for sign-in,
  * sign-up, forgot password and reset, so they feel like one
- * product. On a phone the panel stacks above the form, compact.
+ * product. On a phone the brand panel is hidden. Login and
+ * sign-up stay clean: title, fields, one action. No footer.
  * Presentation only — no auth logic lives here.
  */
 export function AuthLayout({
@@ -26,9 +27,9 @@ export function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="w-full max-w-[960px] overflow-hidden rounded-2xl border border-line bg-surface shadow-product md:grid md:grid-cols-2">
+    <div className="w-full max-w-[420px] md:grid md:max-w-[960px] md:grid-cols-2 md:overflow-hidden md:rounded-2xl md:border md:border-line md:bg-surface md:shadow-product">
       {/* Brand panel — the product, and why it is safe to trust */}
-      <div className="flex flex-col gap-8 bg-canvas px-6 py-10 sm:px-10 md:py-12">
+      <div className="hidden bg-canvas px-10 py-12 md:flex md:flex-col md:gap-8">
         <QovuBrand markSize={28} textClassName="text-[20px]" />
         <div>
           <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">
@@ -62,14 +63,14 @@ export function AuthLayout({
       </div>
 
       {/* Form — the card the owner asked for, with room to breathe */}
-      <div className="px-6 py-8 sm:px-10 md:py-12">
-        <h1 className="text-center text-[32px] font-semibold leading-tight tracking-tight text-ink">
+      <div className="px-0 py-0 md:px-10 md:py-12">
+        <h1 className="text-center text-[28px] font-medium leading-tight tracking-tight text-ink md:text-[32px] md:font-semibold">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 text-center text-[17px] leading-relaxed text-muted">{description}</p>
+          <p className="mt-2 text-center text-[15px] leading-relaxed text-muted md:text-[17px]">{description}</p>
         ) : null}
-        <div className="mt-8">{children}</div>
+        <div className="mt-7 md:mt-8">{children}</div>
       </div>
     </div>
   );

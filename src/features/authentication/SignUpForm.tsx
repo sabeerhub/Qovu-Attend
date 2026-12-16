@@ -31,8 +31,6 @@ import { Input } from '@/components/ui/input';
  */
 export function SignUpForm({
   onSignIn,
-  onPrivacy,
-  onTerms,
 }: {
   onSignIn?: () => void;
   onPrivacy?: () => void;
@@ -46,6 +44,7 @@ export function SignUpForm({
   const [error, setError] = useState<string | null>(null);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -96,7 +95,7 @@ export function SignUpForm({
         description={`We sent a confirmation link to ${email.trim()}. Open it, then sign in.`}
       >
         {onSignIn ? (
-          <Button variant="secondary" className="w-full" onClick={onSignIn}>
+          <Button variant="secondary" className="h-12 w-full rounded-full md:h-9 md:rounded-lg" onClick={onSignIn}>
             Back to sign in
           </Button>
         ) : null}
@@ -168,7 +167,42 @@ export function SignUpForm({
             {error}
           </p>
         ) : null}
-        <Button type="submit" disabled={loading} className="w-full">
+        <label className="flex cursor-pointer items-start gap-3 text-[14px] leading-relaxed text-muted">
+          <input
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={(e) => setAcceptedTerms(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#0071e3]"
+          />
+          <span>
+            I agree to the{' '}
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-accent"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Terms
+            </a>{' '}
+            and{' '}
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-accent"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Privacy Policy
+            </a>
+            .
+          </span>
+        </label>
+        <Button
+          type="submit"
+          disabled={loading || !acceptedTerms}
+          className="h-12 w-full rounded-full md:h-9 md:rounded-lg"
+        >
           {loading ? 'Creating your account…' : 'Create account'}
         </Button>
         {onSignIn ? (
@@ -177,19 +211,6 @@ export function SignUpForm({
             <button type="button" className="font-medium text-accent" onClick={onSignIn}>
               Sign in
             </button>
-          </p>
-        ) : null}
-        {onPrivacy && onTerms ? (
-          <p className="text-center text-[14px] leading-relaxed text-faint">
-            By continuing, you agree to the{' '}
-            <button type="button" className="font-medium text-accent" onClick={onTerms}>
-              Terms
-            </button>{' '}
-            and{' '}
-            <button type="button" className="font-medium text-accent" onClick={onPrivacy}>
-              Privacy Policy
-            </button>
-            .
           </p>
         ) : null}
       </form>

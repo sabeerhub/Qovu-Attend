@@ -23,13 +23,9 @@ import { Input } from '@/components/ui/input';
  */
 export function SignInForm({
   onSignUp,
-  onPrivacy,
-  onTerms,
   note,
 }: {
   onSignUp?: () => void;
-  onPrivacy?: () => void;
-  onTerms?: () => void;
   note?: string;
 }) {
   const [email, setEmail] = useState('');
@@ -93,7 +89,7 @@ export function SignInForm({
         >
           <Button
             variant="secondary"
-            className="w-full"
+            className="h-12 w-full rounded-full md:h-9 md:rounded-lg"
             onClick={() => {
               setMode('signin');
               setResetSent(false);
@@ -127,7 +123,7 @@ export function SignInForm({
               {resetError}
             </p>
           ) : null}
-          <Button type="submit" disabled={resetLoading} className="w-full">
+          <Button type="submit" disabled={resetLoading} className="h-12 w-full rounded-full md:h-9 md:rounded-lg">
             {resetLoading ? 'Sending…' : 'Send reset link'}
           </Button>
           <p className="text-center text-[14px] text-muted">
@@ -182,7 +178,7 @@ export function SignInForm({
             {error}
           </p>
         ) : null}
-        <Button type="submit" disabled={loading} className="w-full">
+        <Button type="submit" disabled={loading} className="h-12 w-full rounded-full md:h-9 md:rounded-lg">
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>
         {onSignUp ? (
@@ -191,19 +187,6 @@ export function SignInForm({
             <button type="button" className="font-medium text-accent" onClick={onSignUp}>
               Create an account
             </button>
-          </p>
-        ) : null}
-        {onPrivacy && onTerms ? (
-          <p className="text-center text-[14px] leading-relaxed text-faint">
-            By continuing, you agree to the{' '}
-            <button type="button" className="font-medium text-accent" onClick={onTerms}>
-              Terms
-            </button>{' '}
-            and{' '}
-            <button type="button" className="font-medium text-accent" onClick={onPrivacy}>
-              Privacy Policy
-            </button>
-            .
           </p>
         ) : null}
       </form>

@@ -10,8 +10,6 @@ describe('sign-in page finish (v0.19.0)', () => {
     const html = renderToString(
       createElement(SignInForm, {
         onSignUp: () => {},
-        onPrivacy: () => {},
-        onTerms: () => {},
       }),
     );
     expect(html).toContain('Sign in');
@@ -34,8 +32,6 @@ describe('sign-in page, split shell (v0.20.0)', () => {
     const html = renderToString(
       createElement(SignInForm, {
         onSignUp: () => {},
-        onPrivacy: () => {},
-        onTerms: () => {},
       }),
     );
     // Brand panel on one side, form on the other — not a bare
@@ -57,8 +53,9 @@ describe('sign-in page, split shell (v0.20.0)', () => {
     expect(html).not.toContain('Lecturer Portal');
     expect(html).toContain('New to Qovu?');
     expect(html).toContain('Create an account');
-    expect(html).toContain('Terms');
-    expect(html).toContain('Privacy Policy');
+    // Owner rule: no By continuing legal line on login.
+    expect(html).not.toContain('By continuing');
+    expect(html).not.toContain('Terms');
   });
 
   it('has no em-dash in the rendered copy', () => {
@@ -103,8 +100,15 @@ describe('sign-up page, split shell (v0.20.0)', () => {
     expect(rendered).toContain('Confirm password');
     expect(rendered).toContain('Already have an account?');
     expect(rendered).toContain('Sign in');
+    expect(rendered).toContain('I agree to the');
     expect(rendered).toContain('Terms');
     expect(rendered).toContain('Privacy Policy');
+    expect(rendered).toContain('type="checkbox"');
+    expect(rendered).toContain('disabled=""');
+    expect(rendered).toContain('href="/terms"');
+    expect(rendered).toContain('href="/privacy"');
+    expect(rendered.match(/target="_blank"/g)?.length).toBe(2);
+    expect(rendered).not.toContain('By continuing');
     expect(rendered).toContain('md:grid-cols-2');
     expect(rendered).toContain('max-w-[960px]');
     expect(rendered).toContain('rounded-2xl');

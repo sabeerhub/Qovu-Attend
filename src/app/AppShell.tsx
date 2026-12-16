@@ -33,7 +33,6 @@ import { ReportsPanel } from '@/features/reports/ReportsPanel';
 import { AnalyticsScreen } from '@/features/analytics/AnalyticsScreen';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { ResetPasswordForm } from '@/features/authentication/ResetPasswordForm';
-import { PublicFooter } from '@/components/layout/PublicFooter';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QovuBrand } from '@/components/brand/QovuBrand';
@@ -204,22 +203,18 @@ export function AppShell() {
     if (authView === 'terms') {
       return <TermsPage nav={publicNav} />;
     }
-    // Auth pages (v0.19.0, Apple-level upgrade): the form sits in
-    // the upper third, not dead-centred — the way Apple's own
-    // sign-in sits — with the same footer as the landing page
-    // below it, so the auth pages feel like one product with the
-    // public pages instead of a bare card on empty white.
+    // Auth pages: the form sits in the upper third, the way
+    // Apple's own sign-in sits. No footer here. The owner asked
+    // for login and sign-up to stay clean and focused.
     return (
-      <div className="flex min-h-screen flex-col bg-canvas">
+      <div className="flex min-h-screen flex-col bg-surface md:bg-canvas">
         <AuthHeader onHome={() => goAuth('landing')} />
-        <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center px-4 pb-16 pt-12 md:pt-20">
+        <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center px-5 pb-10 pt-10 md:px-4 md:pb-16 md:pt-20">
           {authView === 'signup' ? (
             <SignUpForm onSignIn={() => goAuth('signin')} onPrivacy={() => goAuth('privacy')} onTerms={() => goAuth('terms')} />
           ) : (
             <SignInForm
               onSignUp={() => goAuth('signup')}
-              onPrivacy={() => goAuth('privacy')}
-              onTerms={() => goAuth('terms')}
               // A protected path asked for the dashboard (v0.19.0):
               // say so plainly as the subhead instead of silently
               // showing the landing page.
@@ -232,13 +227,6 @@ export function AppShell() {
             />
           )}
         </main>
-        <PublicFooter
-          onContact={publicNav.onContact}
-          onPrivacy={publicNav.onPrivacy}
-          onTerms={publicNav.onTerms}
-          onSignIn={publicNav.onSignIn}
-          onSignUp={publicNav.onSignUp}
-        />
       </div>
     );
   }
@@ -247,9 +235,9 @@ export function AppShell() {
   // reset email — show the new-password form, not the dashboard.
   if (auth.status === 'signed-in' && isRecovery) {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas">
+      <div className="flex min-h-screen flex-col bg-surface md:bg-canvas">
         <AuthHeader onHome={() => goAuth('landing')} />
-        <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center px-4 pb-16 pt-12 md:pt-20">
+        <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center px-5 pb-10 pt-10 md:px-4 md:pb-16 md:pt-20">
           <ResetPasswordForm
             onDone={() => {
               setIsRecovery(false);
@@ -258,13 +246,6 @@ export function AppShell() {
             }}
           />
         </main>
-        <PublicFooter
-          onContact={() => goAuth('contact')}
-          onPrivacy={() => goAuth('privacy')}
-          onTerms={() => goAuth('terms')}
-          onSignIn={() => goAuth('signin')}
-          onSignUp={() => goAuth('signup')}
-        />
       </div>
     );
   }

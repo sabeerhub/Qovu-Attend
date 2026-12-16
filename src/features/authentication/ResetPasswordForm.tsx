@@ -48,7 +48,7 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
   if (done) {
     return (
       <AuthLayout title="Password changed" description="Sign in with your new password.">
-        <Button className="w-full" onClick={onDone}>
+        <Button className="h-12 w-full rounded-full md:h-9 md:rounded-lg" onClick={onDone}>
           Back to sign in
         </Button>
       </AuthLayout>
@@ -86,7 +86,7 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
             {error}
           </p>
         ) : null}
-        <Button type="submit" disabled={loading} className="w-full">
+        <Button type="submit" disabled={loading} className="h-12 w-full rounded-full md:h-9 md:rounded-lg">
           {loading ? 'Saving…' : 'Save new password'}
         </Button>
       </form>

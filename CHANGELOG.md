@@ -1,5 +1,12 @@
 # Changelog — UniAttend
 
+## v0.20.3 — 2026-12-16 — Clean mobile login and sign-up
+
+- Login and sign-up no longer show a footer. Landing and public pages keep the footer.
+- Mobile login and sign-up are clean and focused. The desktop brand panel is hidden on phones, titles are medium weight, and the main button is a full width pill.
+- Login no longer shows a By continuing legal line.
+- Sign-up now requires a tick to accept the Terms and Privacy Policy. Create account stays silent until ticked. Terms and Privacy open in a new tab so typed details stay.
+
 ## v0.20.2 — 2026-12-16 — Phone hero animation, lecturer meta and no black closing panel
 
 - Hero video now forces muted inline playback in code and no longer skips animation on Save Data or 2G, after the owner reported it was not animating on his phone.
