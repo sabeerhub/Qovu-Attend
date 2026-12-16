@@ -1,5 +1,11 @@
 # Changelog — UniAttend
 
+## v0.20.2 — 2026-12-16 — Phone hero animation, lecturer meta and no black closing panel
+
+- Hero video now forces muted inline playback in code and no longer skips animation on Save Data or 2G, after the owner reported it was not animating on his phone.
+- Search and share meta now say Qovu is for lecturers, with canonical and Open Graph tags.
+- The black Ready when your next lecture starts closing panel was removed on the owner instruction.
+
 ## v0.20.1 — 2026-12-16 — Centered ribbon hero, Apple footer and quieter FAQ (owner approved)
 
 - Hero uses the owner supplied blue ribbon video, centered copy, one primary Create account action and a quiet How it works link. The optimized WebM is 281 KB, MP4 fallback 324 KB and poster 24 KB. Poster shows first, video loads after idle, pauses offscreen, and does not load on Save Data, 2G or reduced motion.

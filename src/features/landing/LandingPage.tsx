@@ -65,15 +65,7 @@ export function LandingPage({
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const connection = (
-      navigator as Navigator & {
-        connection?: { saveData?: boolean; effectiveType?: string };
-      }
-    ).connection;
-    const verySlowConnection =
-      connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g';
-
-    if (reducedMotion || connection?.saveData || verySlowConnection) return;
+    if (reducedMotion) return;
 
     const startLoading = () => setLoadHeroVideo(true);
     const idleId = window.requestIdleCallback?.(startLoading, { timeout: 1200 });
@@ -115,8 +107,21 @@ export function LandingPage({
           bytes[index] = binary.charCodeAt(index);
         }
         objectUrl = URL.createObjectURL(new Blob([bytes], { type: asset.type }));
+        // React does not always apply muted as a property, and mobile
+        // browsers block autoplay when they think the video has sound.
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
         video.src = objectUrl;
         video.playbackRate = 0.8;
+        video.load();
+        video.addEventListener(
+          'canplay',
+          () => {
+            void video.play().catch(() => undefined);
+          },
+          { once: true },
+        );
         observer = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
@@ -441,23 +446,6 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Closing — the final call to action, in a dark panel */}
-        <section className="mx-auto flex w-full max-w-[1120px] flex-col px-4 pb-16 md:px-6 md:pb-24">
-          <div className="rounded-2xl bg-ink px-6 py-12 text-center md:py-16">
-            <h2 className="text-[32px] font-semibold leading-tight tracking-tight text-white md:text-[48px]">
-              Ready when your next lecture starts.
-            </h2>
-            <p className="mx-auto mt-4 max-w-[520px] text-[17px] leading-relaxed text-white/70">
-              Set up your first course in minutes. No student accounts. Nothing to install.
-            </p>
-            <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              <Button onClick={onSignUp}>Create account</Button>
-              <Button variant="secondary" onClick={() => scrollTo('how-it-works')}>
-                See how it works
-              </Button>
-            </div>
-          </div>
-        </section>
       </main>
 
       <PublicFooter

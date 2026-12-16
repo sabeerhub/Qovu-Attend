@@ -28,10 +28,10 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
     const html = clean(renderLanding());
     expect((html.match(/<h1/g) ?? []).length).toBe(1);
     expect(html).toContain('Attendance, verified.');
-    // Four "Create account" actions: desktop header, hero,
-    // final dark panel, and footer. Sign in is in the footer
+    // Three "Create account" actions: desktop header, hero,
+    // and footer. Sign in is in the footer
     // and the closed mobile menu.
-    expect((html.match(/Create account/g) ?? []).length).toBe(4);
+    expect((html.match(/Create account/g) ?? []).length).toBe(3);
     expect((html.match(/Sign in/g) ?? []).length).toBe(1);
     expect(html).toContain('aria-label="Open navigation"');
     expect(html).toContain('See how it works');
@@ -131,7 +131,7 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
     expect(html).toContain('Your records are yours');
   });
 
-  it('answers the lecturers’ questions in Apple style — and the final call to action is a dark panel', () => {
+  it('answers the lecturers’ questions in Apple style, with no black closing panel', () => {
     const html = clean(renderLanding());
     expect(html).toContain('Questions, answered.');
     expect(html).toContain('Do students need an account?');
@@ -147,9 +147,7 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
     // The first answer starts open with useful detail.
     expect(html).toContain('There is no student account and no app to install.');
     expect(html).toContain('The lecturer is the only person who creates an account.');
-    expect(html).toContain('Ready when your next lecture starts.');
-    // Dark panel, not a smaller repeat of the hero on white.
-    expect(html).toContain('bg-ink');
+    expect(html).not.toContain('Ready when your next lecture starts.');
   });
 
   it('has an Apple style footer with real columns and a legal row', () => {
