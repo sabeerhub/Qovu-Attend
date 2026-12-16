@@ -236,6 +236,8 @@ export function AppShell() {
           onContact={publicNav.onContact}
           onPrivacy={publicNav.onPrivacy}
           onTerms={publicNav.onTerms}
+          onSignIn={publicNav.onSignIn}
+          onSignUp={publicNav.onSignUp}
         />
       </div>
     );
@@ -260,6 +262,8 @@ export function AppShell() {
           onContact={() => goAuth('contact')}
           onPrivacy={() => goAuth('privacy')}
           onTerms={() => goAuth('terms')}
+          onSignIn={() => goAuth('signin')}
+          onSignUp={() => goAuth('signup')}
         />
       </div>
     );

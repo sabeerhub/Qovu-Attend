@@ -47,6 +47,8 @@ export function PublicPageLayout({
         onContact={nav.onContact}
         onPrivacy={nav.onPrivacy}
         onTerms={nav.onTerms}
+        onSignIn={nav.onSignIn}
+        onSignUp={nav.onSignUp}
       />
     </div>
   );

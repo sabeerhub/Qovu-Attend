@@ -28,17 +28,27 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
     const html = clean(renderLanding());
     expect((html.match(/<h1/g) ?? []).length).toBe(1);
     expect(html).toContain('Attendance, verified.');
-    // Two "Create account" (hero + final dark panel) and one
-    // "Sign in" (the header).
-    expect((html.match(/Create account/g) ?? []).length).toBe(2);
+    // Four "Create account" actions: desktop header, hero,
+    // final dark panel, and footer. Sign in is in the footer
+    // and the closed mobile menu.
+    expect((html.match(/Create account/g) ?? []).length).toBe(4);
     expect((html.match(/Sign in/g) ?? []).length).toBe(1);
+    expect(html).toContain('aria-label="Open navigation"');
     expect(html).toContain('See how it works');
   });
 
   it('hero is soft: a gentle canvas background, big type, no mockup, no 30 metres', () => {
     const html = clean(renderLanding());
     expect(html).toContain('bg-canvas');
-    expect(html).toContain('md:text-[76px]');
+    expect(html).toContain('lg:text-[88px]');
+    expect(html).toContain('min-h-[calc(100svh-68px)]');
+    expect(html).toContain('with no account and no app');
+    // The hero video is light and lazy: poster first, no video
+    // download in the first HTML, and no heavy original file.
+    expect(html).toContain('qovu-hero-poster');
+    expect(html).toContain('preload="none"');
+    expect(html).not.toContain('qovu-hero-ribbons.webm');
+    expect(html).not.toContain('qovu-hero-ribbons.mp4');
     // No dashboard image, no frame, no staging URL anywhere.
     expect(html).not.toContain('qovu.vercel.app');
     expect(html).not.toContain('Next lectures');
@@ -52,16 +62,19 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
     // appears exactly once on the whole page, there.
     expect((html.match(/Within 30 metres/g) ?? []).length).toBe(1);
     expect(html).not.toContain('Within 30 metres of you');
-    // The proof points are the phone and the selfie only.
-    expect(html).toContain('One phone, one student');
-    expect(html).toContain('Live selfie, every time');
+    // The hero proof pills are gone. Qovu is for lecturers.
+    expect(html).toContain('For lecturers');
+    expect(html).not.toContain('One phone, one student');
+    expect(html).not.toContain('Live selfie, every time');
   });
 
-  it('has no product section and no Product nav link', () => {
+  it('has no product section and no Product link in the top navigation', () => {
     const html = clean(renderLanding());
     expect(html).not.toContain('id="product"');
     expect(html).not.toContain('See the actual product.');
-    expect(html).not.toContain('>Product<');
+    // Product appears in the mobile and desktop footer only,
+    // not as a top nav link.
+    expect((html.match(/>Product</g) ?? []).length).toBe(2);
     expect(html).toContain('How it works');
     expect(html).toContain('FAQ');
     expect(html).toContain('Contact');
@@ -118,9 +131,9 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
     expect(html).toContain('Your records are yours');
   });
 
-  it('answers the lecturers’ questions with chevron affordances — and the final call to action is a dark panel', () => {
+  it('answers the lecturers’ questions in Apple style — and the final call to action is a dark panel', () => {
     const html = clean(renderLanding());
-    expect(html).toContain('Asked by lecturers.');
+    expect(html).toContain('Questions, answered.');
     expect(html).toContain('Do students need an account?');
     expect(html).toContain('What if a student has no front camera?');
     expect(html).toContain('What if the GPS is weak inside the hall?');
@@ -129,23 +142,28 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
     expect(html).toContain('What happens when a student tries twice');
     expect(html).toContain('Does it work without mobile data?');
     expect(html).toContain('What does the 75% mean?');
-    // Chevron affordance on every question, not a bare plus.
-    expect(html).toContain('lucide-chevron-down');
-    // Answers stay closed until asked.
-    expect(html).not.toContain('No account. No app to install. Nothing to print.');
+    // Plus affordance on every question, Apple Support style.
+    expect(html).toContain('lucide-plus');
+    // The first answer starts open with useful detail.
+    expect(html).toContain('There is no student account and no app to install.');
+    expect(html).toContain('The lecturer is the only person who creates an account.');
     expect(html).toContain('Ready when your next lecture starts.');
     // Dark panel, not a smaller repeat of the hero on white.
     expect(html).toContain('bg-ink');
   });
 
-  it('has a real footer with columns and a bottom copyright row', () => {
+  it('has an Apple style footer with real columns and a legal row', () => {
     const html = clean(renderLanding());
-    expect(html).toContain('© 2026 Qovu');
-    expect(html).toContain('Learn');
-    expect(html).toContain('Company');
+    expect(html).toContain('Copyright © 2026 Qovu. All rights reserved.');
+    expect(html).toContain('Product');
+    expect(html).toContain('Account');
+    expect(html).toContain('Support');
+    expect(html).toContain('Legal');
     expect(html).toContain('Contact us');
     expect(html).toContain('Privacy Policy');
     expect(html).toContain('Terms &amp; Conditions');
+    expect(html).toContain('English (Nigeria)');
+    expect(html).toContain('Students do not need a Qovu account or an app to check in.');
   });
 
   it('has no scroll reveal anywhere — headings can never render grey', () => {
@@ -167,7 +185,7 @@ describe('landing page rebuild (v0.20.0, owner redirect) — soft hero, no mocku
   });
 });
 
-describe('landing FAQ (v0.19.0 refinement, v0.20.0 chevrons + plain words)', () => {
+describe('landing FAQ (Apple style, fuller answers, plain words)', () => {
   it('asks eight questions, all from the product’s real behaviour', () => {
     const html = clean(renderToString(createElement(LandingFaq)));
     expect(html).toContain('Do students need an account?');
@@ -180,29 +198,32 @@ describe('landing FAQ (v0.19.0 refinement, v0.20.0 chevrons + plain words)', () 
     expect(html).toContain('What does the 75% mean?');
   });
 
-  it('has a chevron affordance on every question, at a larger question size', () => {
+  it('has a plus affordance on every question, with categories', () => {
     const html = clean(renderToString(createElement(LandingFaq)));
-    expect(html).toContain('lucide-chevron-down');
-    expect((html.match(/lucide-chevron-down/g) ?? []).length).toBe(8);
-    expect(html).toContain('text-[18px]');
+    expect(html).toContain('lucide-plus');
+    expect((html.match(/lucide-plus/g) ?? []).length).toBe(8);
+    expect(html).toContain('Getting started');
+    expect(html).toContain('Privacy');
+    expect(html).toContain('Eligibility');
+    expect(html).toContain('text-[17px]');
   });
 
-  it('starts with every answer closed — nothing is claimed until asked', () => {
+  it('starts with the first answer open and the rest closed', () => {
     const html = clean(renderToString(createElement(LandingFaq)));
-    expect(html).not.toContain('No account. No app to install. Nothing to print.');
-    expect(html).not.toContain('They are deleted when the session is finalized');
+    expect(html).toContain('There is no student account and no app to install.');
+    expect(html).not.toContain('deleted when the session is finalized');
     expect(html).not.toContain('National Universities Commission requires');
   });
 
   it('opens one answer when asked (defaultOpenIndex), with the honest limits inside', () => {
     const gps = clean(renderToString(createElement(LandingFaq, { defaultOpenIndex: 2 })));
     expect(gps).toContain('waits up to two minutes');
-    expect(gps).toContain('indoor GPS can drift 10 to 20 metres');
+    expect(gps).toContain('within 30 metres of where the lecturer activated the session');
     const photos = clean(renderToString(createElement(LandingFaq, { defaultOpenIndex: 3 })));
-    expect(photos).toContain('They are deleted when the session is finalized');
+    expect(photos).toContain('deleted when the session is finalized');
     const rule = clean(renderToString(createElement(LandingFaq, { defaultOpenIndex: 7 })));
     expect(rule).toContain('National Universities Commission requires a minimum of 75%');
-    expect(rule).toContain('A cancelled lecture never counts against a student');
+    expect(rule).toContain('a cancelled lecture does not punish the student');
   });
 
   it('has no em-dash in any answer', () => {

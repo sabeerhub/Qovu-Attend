@@ -1,5 +1,13 @@
 # Changelog — UniAttend
 
+## v0.20.1 — 2026-12-16 — Centered ribbon hero, Apple footer and quieter FAQ (owner approved)
+
+- Hero uses the owner supplied blue ribbon video, centered copy, one primary Create account action and a quiet How it works link. The optimized WebM is 281 KB, MP4 fallback 324 KB and poster 24 KB. Poster shows first, video loads after idle, pauses offscreen, and does not load on Save Data, 2G or reduced motion.
+- Mobile public nav has a menu icon. Desktop nav action is Create account.
+- Public footer follows the Apple pattern with real links only, desktop columns and mobile accordion rows.
+- FAQ answers carry two short true details each. Mobile FAQ is smaller, tighter and medium weight, with categories hidden to reduce noise.
+- Landing tests pass and the production build is green. Owner phone check remains the final verdict after deployment.
+
 ## v0.20.0 — 2026-11-22 — Landing rebuilt soft with no mockups + sign-up split layout (owner redirect)
 
 - **The owner redirected this version himself, twice.** First he looked at v0.19.0 live and called it AI slop, "specially our products and hero then after hero section and signup is not like apple standard". Then he redirected the rebuild: remove the products section entirely, remove "30 metres" from the hero, make the hero SOFT and GOAT-level, and rewrite the copy because it reads like AI slop, especially the em-dashes. The v0.20.0 mockup work (real QR, dense seeded content, frames with depth) was thrown away mid-build on his instruction — it is not in this version.

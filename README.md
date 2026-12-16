@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.20.0-0071e3" alt="Version 0.20.0">
+  <img src="https://img.shields.io/badge/version-0.20.1-0071e3" alt="Version 0.20.1">
   <img src="https://img.shields.io/badge/React-18-111111" alt="React 18">
   <img src="https://img.shields.io/badge/TypeScript-strict-111111" alt="TypeScript strict">
   <img src="https://img.shields.io/badge/Supabase-Postgres-111111" alt="Supabase Postgres">
@@ -49,7 +49,7 @@ React + Vite, TypeScript (strict), Tailwind CSS, Supabase (PostgreSQL, Auth, Edg
 
 ## Status
 
-Live at [qovu.vercel.app](https://qovu.vercel.app) — **v0.20.0**.
+Live at [qovu.vercel.app](https://qovu.vercel.app) — **v0.20.1**.
 
 Version history lives in [CHANGELOG.md](CHANGELOG.md).
 

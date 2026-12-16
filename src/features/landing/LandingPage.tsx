@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
+  ChevronRight,
   Eye,
   EyeOff,
   Fingerprint,
@@ -58,6 +60,84 @@ export function LandingPage({
   onPrivacy: () => void;
   onTerms: () => void;
 }) {
+  const [loadHeroVideo, setLoadHeroVideo] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    const verySlowConnection =
+      connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g';
+
+    if (reducedMotion || connection?.saveData || verySlowConnection) return;
+
+    const startLoading = () => setLoadHeroVideo(true);
+    const idleId = window.requestIdleCallback?.(startLoading, { timeout: 1200 });
+    const timerId =
+      idleId === undefined ? window.setTimeout(startLoading, 350) : undefined;
+
+    return () => {
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, []);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!loadHeroVideo || !video) return;
+
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    let observer: IntersectionObserver | null = null;
+
+    // The connected GitHub push carries text only, so the optimized
+    // video ships as base64 text and becomes a local blob after idle.
+    // Only the format this browser can play is downloaded.
+    const canPlayWebm = video.canPlayType('video/webm; codecs="vp9"') !== '';
+    const asset = canPlayWebm
+      ? { path: '/qovu-hero-ribbons.webm.txt', type: 'video/webm' }
+      : { path: '/qovu-hero-ribbons.mp4.txt', type: 'video/mp4' };
+
+    void fetch(asset.path)
+      .then((response) => {
+        if (!response.ok) throw new Error('Hero video unavailable');
+        return response.text();
+      })
+      .then((encoded) => {
+        if (cancelled) return;
+        const binary = window.atob(encoded.replace(/\s/g, ''));
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+          bytes[index] = binary.charCodeAt(index);
+        }
+        objectUrl = URL.createObjectURL(new Blob([bytes], { type: asset.type }));
+        video.src = objectUrl;
+        video.playbackRate = 0.8;
+        observer = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) {
+              void video.play().catch(() => undefined);
+            } else {
+              video.pause();
+            }
+          },
+          { threshold: 0.05 },
+        );
+        observer.observe(video);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [loadHeroVideo]);
+
   const scrollTo = (id: string) => {
     if (typeof window === 'undefined') return;
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -72,43 +152,54 @@ export function LandingPage({
         onContact={onContact}
         onHowItWorks={() => scrollTo('how-it-works')}
         onFaq={() => scrollTo('faq')}
-        showSignUp={false}
       />
 
       <main className="flex-1">
-        {/* Hero — soft, calm, confident. Type and breathing room, nothing else. */}
-        <section className="bg-canvas">
-          <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center px-4 pb-20 pt-20 text-center md:px-6 md:pb-28 md:pt-28">
-            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">
+        {/* Hero only: owner supplied ribbon video behind the soft hero. */}
+        <section className="relative isolate flex min-h-[calc(100svh-68px)] overflow-hidden border-b border-line bg-canvas md:min-h-[min(860px,calc(100svh-64px))]">
+          <div
+            className="qovu-hero-poster pointer-events-none absolute inset-0 bg-[center_76%] opacity-[0.62] md:bg-[center_16%]"
+            aria-hidden="true"
+          />
+          <video
+            ref={heroVideoRef}
+            className="qovu-hero-video pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_76%] opacity-[0.62] md:object-[center_16%]"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="none"
+            disablePictureInPicture
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+          <div className="absolute inset-0 bg-white/45" aria-hidden="true" />
+          <div className="relative z-10 mx-auto flex w-full max-w-[1120px] flex-col items-center justify-center px-5 py-16 text-center md:px-6 md:py-20">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink/60 md:text-[13px]">
               For lecturers
             </p>
-            <h1 className="mt-5 max-w-[800px] text-[44px] font-semibold leading-[1.05] tracking-tight text-ink md:text-[76px]">
+            <h1 className="mt-6 max-w-[920px] text-[52px] font-semibold leading-[0.98] tracking-[-0.035em] text-ink md:text-[72px] lg:text-[88px]">
               Attendance, verified.
             </h1>
-            <p className="mt-6 max-w-[620px] text-[17px] leading-relaxed text-muted md:text-[21px]">
-              Show a code in the lecture hall. Students mark themselves present. Qovu checks
-              they are really in the room.
+            <p className="mt-7 max-w-[660px] text-[18px] leading-[1.55] text-ink/70 md:text-[22px]">
+              Show one code in the lecture hall. Students check in from their phones, with no
+              account and no app. Qovu confirms they are really in the room.
             </p>
-            <p className="mt-4 text-[13px] text-faint">Students never need an account.</p>
-            <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-              <Button onClick={onSignUp}>Create account</Button>
-              <Button variant="secondary" onClick={() => scrollTo('how-it-works')}>
-                See how it works
+            <div className="mt-10 flex w-full max-w-[300px] flex-col items-center gap-2 sm:w-auto sm:max-w-none sm:flex-row sm:gap-5">
+              <Button
+                className="h-12 w-full rounded-full px-8 text-[15px] sm:w-auto"
+                onClick={onSignUp}
+              >
+                Create account
               </Button>
-            </div>
-            <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row sm:gap-10">
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-ink" aria-hidden="true">
-                  <Smartphone size={16} />
-                </span>
-                <p className="text-[14px] font-medium text-ink">One phone, one student</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-ink" aria-hidden="true">
-                  <Camera size={16} />
-                </span>
-                <p className="text-[14px] font-medium text-ink">Live selfie, every time</p>
-              </div>
+              <button
+                type="button"
+                className="inline-flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                onClick={() => scrollTo('how-it-works')}
+              >
+                See how it works
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
             </div>
           </div>
         </section>
@@ -334,18 +425,19 @@ export function LandingPage({
 
         {/* FAQ — the questions lecturers actually ask */}
         <section id="faq" className="scroll-mt-20">
-          <div className="mx-auto flex w-full max-w-[1120px] flex-col px-4 py-16 md:px-6 md:py-24">
-            <div className="text-center">
-              <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">
+          <div className="mx-auto grid w-full max-w-[1120px] gap-6 px-5 py-12 md:gap-8 md:px-6 md:py-24 lg:grid-cols-[340px_1fr] lg:gap-20">
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted md:text-[13px] md:font-semibold">
                 Questions
               </p>
-              <h2 className="mt-3 text-[32px] font-semibold leading-tight tracking-tight text-ink md:text-[48px]">
-                Asked by lecturers.
+              <h2 className="mt-2 text-[32px] font-medium leading-[1.05] tracking-tight text-ink md:mt-3 md:text-[52px] md:font-semibold">
+                Questions, answered.
               </h2>
+              <p className="mt-4 max-w-[320px] text-[15px] leading-relaxed text-muted md:mt-5 md:text-[17px]">
+                The details lecturers need before the first lecture.
+              </p>
             </div>
-            <div className="mt-12">
-              <LandingFaq />
-            </div>
+            <LandingFaq />
           </div>
         </section>
 
@@ -374,6 +466,8 @@ export function LandingPage({
         onTerms={onTerms}
         onHowItWorks={() => scrollTo('how-it-works')}
         onFaq={() => scrollTo('faq')}
+        onSignIn={onSignIn}
+        onSignUp={onSignUp}
       />
     </div>
   );
